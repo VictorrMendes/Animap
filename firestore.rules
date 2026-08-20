@@ -1,0 +1,213 @@
+rules_version = '2';
+
+// AniMap — Security Rules (implementa security.md §3 / ADR-001, ADR-019, ADR-020, ADR-022).
+// Ciclo 1: coleções em uso (users, usernames, posts, lostDetails, adoptionDetails).
+// As demais coleções (likes/comments/follows/notifications/animals/matchSuggestions) e a
+// validação cruzada de contadores via getAfter()/existsAfter() entram nos ciclos de escrita social.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isSelf(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function incoming() { return request.resource.data; }
+
+    // Atualização de Post que mexe SOMENTE nos contadores desnormalizados, em ±1 (via
+    // transação de like/comment). Permite curtir/comentar posts de terceiros sem poder editá-los.
+    function countersOnlyChanged() {
+      return incoming().diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'updatedAt'])
+        && incoming().likesCount >= resource.data.likesCount - 1
+        && incoming().likesCount <= resource.data.likesCount + 1
+        && incoming().commentsCount >= resource.data.commentsCount - 1
+        && incoming().commentsCount <= resource.data.commentsCount + 1;
+    }
+
+    // Atualização de user (alvo) que mexe SÓ no followersCount, em ±1 (via transação de follow).
+    function followersCountOnlyChanged() {
+      return incoming().diff(resource.data).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+        && incoming().followersCount >= resource.data.followersCount - 1
+        && incoming().followersCount <= resource.data.followersCount + 1;
+    }
+
+    // ---- users ----
+    match /users/{userId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSelf(userId)
+        && incoming().id == userId
+        // role/isVerified não são elevados pelo cliente (security.md §3 / ADR-017)
+        && incoming().role == 'USER'
+        && incoming().isVerified == false
+        && incoming().followersCount == 0
+        && incoming().followingCount == 0
+        && incoming().postsCount == 0
+        && incoming().displayName is string && incoming().displayName.size() <= 50
+        && incoming().username is string && incoming().username.size() <= 30;
+
+      allow update: if (isSelf(userId)
+          // imutáveis pelo cliente
+          && incoming().role == resource.data.role
+          && incoming().isVerified == resource.data.isVerified
+          && incoming().id == resource.data.id
+          // postsCount/followingCount variam via transações do próprio usuário
+          && incoming().postsCount >= resource.data.postsCount - 1
+          && incoming().postsCount <= resource.data.postsCount + 1)
+        // qualquer autenticado altera SÓ o followersCount do alvo em ±1 (transação de follow)
+        || (isSignedIn() && followersCountOnlyChanged());
+
+      allow delete: if isSelf(userId);
+    }
+
+    // ---- usernames (reserva de unicidade — ADR-022) ----
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      // create only-if-not-exists é garantido pela ação 'create'
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      // nunca update
+    }
+
+    // ---- posts (entidade central) ----
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && incoming().authorId == request.auth.uid
+        // animalId NUNCA presente na criação (ADR-005/018/019)
+        && !('animalId' in incoming())
+        // anti-forja de topo do Feed (security.md posts)
+        && incoming().createdAt == request.time
+        && incoming().photos is list
+        && incoming().photos.size() >= 1 && incoming().photos.size() <= 5
+        && incoming().caption is string && incoming().caption.size() <= 2200
+        && incoming().nickname is string && incoming().nickname.size() <= 30
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        // postsCount do autor deve ser incrementado em +1 na MESMA transação (security.md / ADR-001)
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.postsCount
+           == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.postsCount + 1;
+        // TODO: validar que cada URL de foto aponta para posts/{uid}/... no Storage (prefixo).
+
+      allow update: if isSignedIn() && (
+        // (a) autor edita o próprio Post (status/authorId/createdAt/contadores imutáveis por aqui)
+        ( resource.data.authorId == request.auth.uid
+          && incoming().status == resource.data.status
+          && incoming().authorId == resource.data.authorId
+          && incoming().createdAt == resource.data.createdAt
+          && incoming().likesCount == resource.data.likesCount
+          && incoming().commentsCount == resource.data.commentsCount )
+        // (b) qualquer autenticado altera SÓ os contadores em ±1 (like/comment na mesma transação)
+        || countersOnlyChanged()
+      );
+
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    // ---- likes (id determinístico {userId}_{targetType}_{targetId} — data-model §12) ----
+    match /likes/{likeId} {
+      allow read: if isSignedIn();
+
+      // Só curtida de Post neste ciclo. O contador do Post deve subir +1 na mesma transação.
+      allow create: if isSignedIn()
+        && incoming().userId == request.auth.uid
+        && incoming().targetType == 'POST'
+        && likeId == request.auth.uid + '_POST_' + incoming().targetId
+        && getAfter(/databases/$(database)/documents/posts/$(incoming().targetId)).data.likesCount
+           == get(/databases/$(database)/documents/posts/$(incoming().targetId)).data.likesCount + 1;
+
+      allow delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/posts/$(resource.data.targetId)).data.likesCount
+           == get(/databases/$(database)/documents/posts/$(resource.data.targetId)).data.likesCount - 1;
+    }
+
+    // ---- comments ----
+    match /comments/{commentId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().likesCount == 0
+        && incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 500
+        && getAfter(/databases/$(database)/documents/posts/$(incoming().postId)).data.commentsCount
+           == get(/databases/$(database)/documents/posts/$(incoming().postId)).data.commentsCount + 1;
+
+      // Edição só do texto, pelo autor.
+      allow update: if isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && incoming().authorId == resource.data.authorId
+        && incoming().postId == resource.data.postId
+        && incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 500;
+
+      // Exclusão pelo autor do comentário OU pelo autor do Post; decrementa o contador.
+      allow delete: if isSignedIn()
+        && (resource.data.authorId == request.auth.uid
+            || get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.authorId == request.auth.uid)
+        && getAfter(/databases/$(database)/documents/posts/$(resource.data.postId)).data.commentsCount
+           == get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.commentsCount - 1;
+    }
+
+    // ---- follows (id determinístico {followerId}_{followingId} — data-model §13) ----
+    match /follows/{followDocId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && incoming().followerId == request.auth.uid
+        && incoming().followerId != incoming().followingId
+        && followDocId == incoming().followerId + '_' + incoming().followingId
+        && getAfter(/databases/$(database)/documents/users/$(incoming().followingId)).data.followersCount
+           == get(/databases/$(database)/documents/users/$(incoming().followingId)).data.followersCount + 1
+        && getAfter(/databases/$(database)/documents/users/$(incoming().followerId)).data.followingCount
+           == get(/databases/$(database)/documents/users/$(incoming().followerId)).data.followingCount + 1;
+
+      allow delete: if isSignedIn()
+        && resource.data.followerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(resource.data.followingId)).data.followersCount
+           == get(/databases/$(database)/documents/users/$(resource.data.followingId)).data.followersCount - 1
+        && getAfter(/databases/$(database)/documents/users/$(resource.data.followerId)).data.followingCount
+           == get(/databases/$(database)/documents/users/$(resource.data.followerId)).data.followingCount - 1;
+    }
+
+    // ---- notifications ----
+    // Criada só junto da ação que a origina (mesma transação), validada por existsAfter no doc
+    // de origem. actorId == uid, nunca para si mesmo. LOST_ALERT não é persistido (ADR-021).
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && incoming().actorId == request.auth.uid
+        && incoming().recipientId != request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && incoming().type != 'LOST_ALERT'
+        && (
+          (incoming().type == 'LIKE'
+            && existsAfter(/databases/$(database)/documents/likes/$(request.auth.uid + '_POST_' + incoming().postId)))
+          || (incoming().type == 'COMMENT'
+            && existsAfter(/databases/$(database)/documents/comments/$(incoming().commentId)))
+          || (incoming().type == 'FOLLOW'
+            && existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + incoming().recipientId)))
+        );
+
+      // Só o destinatário marca como lida (read: true), nada mais.
+      allow update: if isSignedIn()
+        && resource.data.recipientId == request.auth.uid
+        && incoming().diff(resource.data).affectedKeys().hasOnly(['read'])
+        && incoming().read == true;
+    }
+
+    // ---- lostDetails / adoptionDetails (1:1 com o Post — ADR-003) ----
+    // getAfter (não get): o detalhe é criado na MESMA transação que o Post; get() leria o
+    // estado anterior (Post ainda inexistente) e negaria a escrita.
+    match /lostDetails/{postId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.auth.uid == getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorId;
+    }
+    match /adoptionDetails/{postId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.auth.uid == getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorId;
+    }
+  }
+}

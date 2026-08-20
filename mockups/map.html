@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Mapa</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .map-bg { position: absolute; inset: 0; background:
+      linear-gradient(0deg, rgba(0,0,0,.02), rgba(0,0,0,.02)),
+      repeating-linear-gradient(0deg, #e9ebe7 0 1px, transparent 1px 60px),
+      repeating-linear-gradient(90deg, #e9ebe7 0 1px, transparent 1px 60px),
+      radial-gradient(circle at 30% 40%, #dfeede 0 90px, transparent 90px),
+      radial-gradient(circle at 75% 65%, #dbeafe 0 120px, transparent 120px),
+      #eef0ec; }
+  .road { position: absolute; background: #fff; box-shadow: 0 0 0 1px #e2e4df; }
+  .marker { position: absolute; transform: translate(-50%,-100%); display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:3; }
+  .pin { width: 44px; height: 44px; border-radius: 50% 50% 50% 4px; transform: rotate(45deg); display:grid; place-items:center; box-shadow: var(--elev-2); border: 2px solid #fff; }
+  .pin span { transform: rotate(-45deg); font-size: 20px; }
+  .pin.lost { background: var(--status-lost); }
+  .pin.found { background: var(--status-found); }
+  .pin.adoption { background: var(--status-adoption); }
+  .pin.street { background: var(--status-street); }
+  .pin-halo { position:absolute; width: 78px; height: 78px; border-radius:999px; background: rgba(229,57,53,.16); top:-17px; left:50%; transform:translateX(-50%); z-index:-1; }
+  .cluster { width: 52px; height: 52px; border-radius:999px; background: var(--primary); color:#fff; display:grid; place-items:center; font-weight:800; font-size:16px; box-shadow: var(--elev-2); border:3px solid #fff; }
+  .map-controls { position:absolute; right:16px; top:16px; display:flex; flex-direction:column; gap:8px; z-index:5; }
+  .map-controls button { width:44px; height:44px; border-radius:14px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--elev-1); display:grid; place-items:center; cursor:pointer; }
+  .locate { position:absolute; right:16px; bottom:132px; width:52px;height:52px;border-radius:999px;background:var(--surface);box-shadow:var(--elev-2);display:grid;place-items:center;z-index:5;border:1px solid var(--border);color:var(--primary); }
+  .map-filters { position:absolute; top:12px; left:12px; right:72px; display:flex; gap:8px; overflow-x:auto; z-index:5; }
+  .map-filters::-webkit-scrollbar{height:0}
+  .map-filters .chip { box-shadow: var(--elev-1); }
+  .peek { position:absolute; left:12px; right:12px; bottom:100px; z-index:6; background:var(--surface); border-radius:var(--r-card); box-shadow:var(--elev-3); padding:12px; display:flex; gap:12px; align-items:center; }
+  .peek img { width:64px;height:64px;border-radius:14px;object-fit:cover; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">🗺️ Mapa — visualização geográfica dos Posts</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="screen" style="overflow:hidden">
+        <div class="map-bg">
+          <div class="road" style="top:180px;left:0;right:0;height:14px"></div>
+          <div class="road" style="top:420px;left:0;right:0;height:10px;transform:rotate(-4deg)"></div>
+          <div class="road" style="top:0;bottom:0;left:120px;width:12px"></div>
+          <div class="road" style="top:0;bottom:0;left:270px;width:9px;transform:rotate(3deg)"></div>
+        </div>
+
+        <!-- filtros -->
+        <div class="map-filters">
+          <span class="chip active">Todos</span>
+          <span class="chip"><span class="msr" style="color:var(--status-lost)">error</span>Perdidos</span>
+          <span class="chip"><span class="msr" style="color:var(--status-adoption)">favorite</span>Adoção</span>
+          <span class="chip"><span class="msr" style="color:var(--status-street)">emoji_nature</span>Rua</span>
+          <span class="chip">ONGs</span>
+        </div>
+
+        <div class="map-controls">
+          <button><span class="msr">add</span></button>
+          <button><span class="msr">remove</span></button>
+        </div>
+
+        <!-- markers -->
+        <div class="marker" style="left:95px;top:150px"><div class="pin-halo"></div><div class="pin lost"><span>🐶</span></div></div>
+        <div class="marker" style="left:300px;top:230px"><div class="pin adoption"><span>🐱</span></div></div>
+        <div class="marker" style="left:180px;top:340px"><div class="pin street"><span>🐶</span></div></div>
+        <div class="marker" style="left:250px;top:470px"><div class="pin found"><span>🐦</span></div></div>
+        <div class="marker" style="left:130px;top:520px"><div class="cluster">7</div></div>
+        <div class="marker" style="left:320px;top:400px"><div class="pin street"><span>🐰</span></div></div>
+
+        <button class="locate"><span class="msr">my_location</span></button>
+
+        <!-- peek card do marcador selecionado -->
+        <div class="peek">
+          <img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=200&q=80&auto=format&fit=crop">
+          <div class="col grow gap-1">
+            <div class="row gap-2"><span class="badge lost"><span class="msr">error</span>PERDIDO</span><span class="caption">há 2h</span></div>
+            <div class="h4">"Rex" · Corgi macho</div>
+            <div class="location-badge"><span class="msr">radio_button_checked</span>Vila Madalena · aprox.</div>
+          </div>
+          <span class="msr" style="color:var(--text-disabled)">chevron_right</span>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <a class="tab"><span class="msr">home</span>Feed</a>
+        <a class="tab active"><span class="msr">map</span>Mapa</a>
+        <a class="tab fab-slot"><button class="fab"><span class="msr">add</span></button></a>
+        <a class="tab"><span class="msr">search</span>Perdidos</a>
+        <a class="tab"><span class="msr">person</span>Perfil</a>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

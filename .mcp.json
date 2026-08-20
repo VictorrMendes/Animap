@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "sirius": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm", "--network", "none",
+        "-v", "D:\\projetos\\AniMap:/project",
+        "-e", "SIRIUS_PROJECT_ROOT=/project",
+        "ghcr.io/sirius-mcp/sirius-mcp:latest"
+      ]
+    },
+    "taskboard": {
+      "command": "node",
+      "args": ["D:\\projetos\\taskboard-mcp-server\\dist\\index.js"],
+      "env": {
+        "CODEX_TASKBOARD_URL": "http://127.0.0.1:47823"
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Sugestão de Match</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .sheet-backdrop { position:absolute; inset:0; background:rgba(13,15,20,.5); z-index:40; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:var(--r-sheet) var(--r-sheet) 0 0; z-index:41; padding:20px 16px 28px; box-shadow:var(--elev-3); }
+  .grabber{ width:40px;height:4px;border-radius:999px;background:var(--border);margin:0 auto 16px }
+  .match-photos{ display:flex; align-items:center; gap:12px; justify-content:center; margin:8px 0 4px }
+  .match-photos .ph{ width:132px; height:150px; border-radius:18px; overflow:hidden; position:relative; box-shadow:var(--elev-2) }
+  .match-photos .ph img{ width:100%;height:100%;object-fit:cover }
+  .match-photos .ph .tag{ position:absolute; bottom:8px; left:8px; }
+  .match-photos .vs{ width:36px;height:36px;border-radius:999px;background:var(--primary-light);color:#fff;display:grid;place-items:center;font-weight:800;flex:none }
+  .match-q{ text-align:center; font-size:20px; font-weight:800; margin:16px 0 4px; letter-spacing:-.01em }
+  .match-actions{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:16px }
+  .match-actions .mb{ height:56px; border-radius:16px; border:1.5px solid var(--border); background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-weight:700; font-size:13px; cursor:pointer }
+  .match-actions .mb .msr{ font-size:22px }
+  .match-actions .yes{ background:var(--primary); color:#fff; border-color:var(--primary) }
+  .match-actions .no{ color:var(--error) }
+  .match-actions .maybe{ color:var(--text-secondary) }
+  .heur{ display:flex; gap:8px; align-items:center; justify-content:center; margin-top:14px; font-size:12px; color:var(--text-secondary) }
+  .bg-notif{ padding:16px; display:flex; flex-direction:column; gap:10px; opacity:.55 }
+  .notif{ display:flex; gap:12px; align-items:center; background:var(--surface); border-radius:16px; padding:12px; box-shadow:var(--elev-1) }
+  .notif .ic{ width:40px;height:40px;border-radius:999px;display:grid;place-items:center;color:#fff;flex:none }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">🔗 MatchSuggestionCard — só o dono do caso vê os botões (ADR-005/010)</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="appbar"><span class="title">Notificações</span><div class="spacer"></div><button class="iconbtn"><span class="msr">done_all</span></button></div>
+      <div class="screen" style="overflow:hidden;position:relative">
+        <!-- notificações ao fundo -->
+        <div class="bg-notif">
+          <div class="notif"><div class="ic" style="background:var(--status-lost)"><span class="msr">link</span></div><div class="col"><div class="small"><b>Possível avistamento</b> do seu Post "Rex"</div><div class="caption">há 5 min</div></div></div>
+          <div class="notif"><div class="ic" style="background:var(--error)"><span class="msr fill">favorite</span></div><div class="col"><div class="small"><b>marina.alves</b> curtiu sua publicação</div><div class="caption">há 1h</div></div></div>
+          <div class="notif"><div class="ic" style="background:var(--primary)"><span class="msr">person_add</span></div><div class="col"><div class="small"><b>ong.patas_do_bem</b> começou a seguir você</div><div class="caption">há 3h</div></div></div>
+        </div>
+
+        <!-- Bottom sheet do match -->
+        <div class="sheet-backdrop"></div>
+        <div class="sheet">
+          <div class="grabber"></div>
+          <div class="center caption" style="font-weight:700;color:var(--status-lost);text-transform:uppercase;letter-spacing:.05em;font-size:11px">Sugestão de vínculo</div>
+          <div class="match-q">É o mesmo animal?</div>
+          <div class="center caption" style="margin-bottom:12px">Maria encontrou um cão que pode ser o seu "Rex"</div>
+          <div class="match-photos">
+            <div class="ph"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=400&q=80&auto=format&fit=crop"><span class="tag badge lost"><span class="msr">error</span>SEU POST</span></div>
+            <div class="vs">?</div>
+            <div class="ph"><img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=400&q=80&auto=format&fit=crop"><span class="tag badge found"><span class="msr">check_circle</span>ENCONTRADO</span></div>
+          </div>
+          <div class="heur"><span class="msr" style="font-size:16px;color:var(--primary)">auto_awesome</span>Mesma espécie · 800 m de distância · há 1 dia</div>
+          <div class="match-actions">
+            <button class="mb yes"><span class="msr">check</span>Sim</button>
+            <button class="mb no"><span class="msr">close</span>Não</button>
+            <button class="mb maybe"><span class="msr">help</span>Não sei</button>
+          </div>
+          <div class="center caption" style="margin-top:12px">Só você, como dono do caso, pode confirmar. O vínculo nunca é automático.</div>
+        </div>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

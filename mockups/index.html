@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Mockups das telas</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .hero { text-align:center; padding:56px 24px 24px; }
+  .hero .logo{ font-size:48px; color:var(--primary); }
+  .hero h1{ font-size:40px; font-weight:800; letter-spacing:-.03em; margin-top:8px }
+  .hero h1 b{ color:var(--primary) }
+  .hero p{ color:var(--text-secondary); max-width:560px; margin:12px auto 0; font-size:16px }
+  .tokens{ max-width:900px; margin:24px auto; background:var(--surface); border-radius:24px; box-shadow:var(--elev-2); padding:24px; }
+  .tokens h3{ font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-secondary); margin-bottom:14px }
+  .swatches{ display:flex; gap:12px; flex-wrap:wrap }
+  .sw{ display:flex; flex-direction:column; gap:6px; align-items:center; font-size:11px; font-weight:600; color:var(--text-secondary) }
+  .sw .box{ width:64px; height:64px; border-radius:16px; box-shadow:var(--elev-1) }
+  .gallery{ display:flex; flex-wrap:wrap; gap:36px; justify-content:center; padding:24px 16px 64px; }
+  .frame-wrap{ display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .frame-wrap iframe{ width:414px; height:900px; border:none; border-radius:8px; overflow:hidden; transform:scale(.94); transform-origin:top center; }
+  .frame-wrap a{ font-weight:700; color:var(--text-primary); text-decoration:none; font-size:15px; display:flex; align-items:center; gap:6px }
+  .frame-wrap a:hover{ color:var(--primary) }
+  .section-h{ text-align:center; margin:40px auto 0; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--primary); }
+  .footer{ text-align:center; padding:32px; color:var(--text-secondary); font-size:13px }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="logo msr fill">pets</div>
+    <h1>Ani<b>Map</b></h1>
+    <p>Rede social geolocalizada para proteção animal. Mockups navegáveis das telas do MVP, fiéis ao <b>Design System v2.0</b> — Feed como experiência central, Post como entidade principal.</p>
+  </div>
+
+  <div class="tokens">
+    <h3>Paleta &amp; tokens</h3>
+    <div class="swatches">
+      <div class="sw"><div class="box" style="background:var(--primary)"></div>Primary</div>
+      <div class="sw"><div class="box" style="background:var(--primary-light)"></div>P. Light</div>
+      <div class="sw"><div class="box" style="background:var(--status-lost)"></div>Perdido</div>
+      <div class="sw"><div class="box" style="background:var(--status-found)"></div>Encontrado</div>
+      <div class="sw"><div class="box" style="background:var(--status-adoption)"></div>Adoção</div>
+      <div class="sw"><div class="box" style="background:var(--status-foster)"></div>Lar temp.</div>
+      <div class="sw"><div class="box" style="background:var(--status-adopted)"></div>Adotado</div>
+      <div class="sw"><div class="box" style="background:var(--background);border:1px solid var(--border)"></div>Background</div>
+    </div>
+    <div class="row gap-3 wrap" style="margin-top:20px">
+      <span class="chip active">Chip ativo</span>
+      <span class="badge lost"><span class="msr">error</span>PERDIDO</span>
+      <span class="badge adoption"><span class="msr">favorite</span>ADOÇÃO</span>
+      <button class="btn btn-primary btn-sm" style="height:44px">Primary Button</button>
+      <button class="btn btn-secondary btn-sm" style="height:44px">Secondary</button>
+      <span class="caption">Fonte: Inter · Ícones: Material Symbols Rounded · Radius/spacing por token</span>
+    </div>
+  </div>
+
+  <div class="section-h">Fluxo principal</div>
+  <div class="gallery">
+    <div class="frame-wrap"><a href="feed.html" target="_blank">🏠 Feed <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="feed.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="map.html" target="_blank">🗺️ Mapa <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="map.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="create-post.html" target="_blank">➕ Novo Post <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="create-post.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="section-h">Casos · social · perfil</div>
+  <div class="gallery">
+    <div class="frame-wrap"><a href="lost.html" target="_blank">🔍 Perdidos <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="lost.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="adoption.html" target="_blank">❤️ Adoção <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="adoption.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="post-detail.html" target="_blank">📸 Detalhe do Post <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="post-detail.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="profile.html" target="_blank">👤 Perfil <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="profile.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="section-h">Domínio Animal (derivado)</div>
+  <div class="gallery">
+    <div class="frame-wrap"><a href="match-suggestion.html" target="_blank">🔗 Sugestão de Match <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="match-suggestion.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="animal-timeline.html" target="_blank">🐾 Animal · Timeline <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="animal-timeline.html" scrolling="no"></iframe></div>
+    <div class="frame-wrap"><a href="auth.html" target="_blank">🔐 Entrar <span class="msr" style="font-size:16px">open_in_new</span></a><iframe src="auth.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="footer">AniMap — mockups de referência · Design System v2.0 · Expo SDK 54 / React Native (renderizados aqui como HTML para preview)</div>
+</body>
+</html>

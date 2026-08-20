@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Detalhe do Post</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .detail-row { display:flex; padding:12px 16px; gap:12px; border-bottom:1px solid var(--divider); }
+  .detail-row .k{ width:96px; color:var(--text-secondary); font-size:13px; font-weight:600 }
+  .detail-row .v{ font-size:14px; font-weight:600 }
+  .comment { display:flex; gap:10px; padding:10px 16px; }
+  .comment .c-body{ flex:1 }
+  .comment .c-body .nm{ font-size:13px } .comment .c-body .nm b{ font-weight:700; margin-right:6px }
+  .comment .c-meta{ display:flex; gap:14px; margin-top:3px; font-size:12px; color:var(--text-secondary) }
+  .comment .heart{ display:flex; flex-direction:column; align-items:center; color:var(--text-secondary); font-size:11px }
+  .composer { flex:none; border-top:1px solid var(--divider); background:var(--surface); padding:10px 12px; display:flex; align-items:center; gap:10px; }
+  .composer .box{ flex:1; height:44px; border-radius:999px; background:var(--background); border:1px solid var(--border); display:flex; align-items:center; padding:0 14px; color:var(--text-disabled); font-size:14px }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">📸 Detalhe do Post — perdido + comentários</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="appbar">
+        <button class="iconbtn"><span class="msr">arrow_back</span></button>
+        <span class="title">Publicação</span><div class="spacer"></div>
+        <button class="iconbtn"><span class="msr">more_horiz</span></button>
+      </div>
+      <div class="screen">
+        <div class="post-header">
+          <div class="avatar-verified"><img class="avatar av-40" src="https://i.pravatar.cc/100?img=12"></div>
+          <div class="meta"><span class="name">victor.souza</span><span class="sub"><span class="location-badge"><span class="msr">location_on</span>Vila Madalena</span><i class="dotsep"></i>há 2h</span></div>
+        </div>
+        <div class="post-media" style="aspect-ratio:1">
+          <img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=800&q=80&auto=format&fit=crop">
+          <div class="overlay-tl"><span class="badge lost"><span class="msr">error</span>PERDIDO</span></div>
+          <div class="overlay-tr"><span class="chip species">🐶 Cão</span></div>
+          <div class="approx"><span class="msr">radio_button_checked</span>Localização aproximada</div>
+        </div>
+        <div class="post-footer">
+          <span class="act liked"><span class="msr">favorite</span>342</span>
+          <span class="act"><span class="msr">chat_bubble_outline</span>28</span>
+          <span class="act"><span class="msr">send</span></span>
+          <span class="spacer"></span>
+          <span class="act"><span class="msr">bookmark</span></span>
+        </div>
+        <div class="post-caption"><b>victor.souza</b><span class="post-nickname">"Rex"</span> — corgi macho sumiu ontem à noite perto do metrô. Muito dócil, atende pelo nome. 🙏</div>
+
+        <div class="hr" style="margin:8px 0"></div>
+        <div class="detail-row"><div class="k">Espécie</div><div class="v">🐶 Cão · Corgi</div></div>
+        <div class="detail-row"><div class="k">Cor / Porte</div><div class="v">Caramelo · Médio</div></div>
+        <div class="detail-row"><div class="k">Desaparecido</div><div class="v">03/07/2026, à noite</div></div>
+        <div class="detail-row"><div class="k">Contato</div><div class="v" style="color:var(--primary)">(11) 9 9999-0000 · WhatsApp</div></div>
+        <div class="detail-row"><div class="k">Recompensa</div><div class="v" style="color:var(--amber)">R$ 500</div></div>
+
+        <div class="sec-title"><h3>Comentários</h3></div>
+        <div class="comment">
+          <img class="avatar av-32" src="https://i.pravatar.cc/100?img=45">
+          <div class="c-body"><div class="nm"><b>marina.alves</b>Acho que vi um parecido perto do parque hoje cedo! 😮</div><div class="c-meta"><span>há 1h</span><span>Responder</span><b>2 curtidas</b></div></div>
+          <div class="heart"><span class="msr" style="font-size:16px">favorite_border</span></div>
+        </div>
+        <div class="comment">
+          <img class="avatar av-32" src="https://i.pravatar.cc/100?img=32">
+          <div class="c-body"><div class="nm"><b>ong.patas_do_bem</b>Compartilhamos na nossa rede. Força, vamos achar o Rex! 💚</div><div class="c-meta"><span>há 40min</span><span>Responder</span></div></div>
+          <div class="heart"><span class="msr fill" style="font-size:16px;color:var(--error)">favorite</span>5</div>
+        </div>
+      </div>
+      <div class="composer">
+        <img class="avatar av-32" src="https://i.pravatar.cc/100?img=8">
+        <div class="box">Adicione um comentário...</div>
+        <button class="iconbtn" style="color:var(--primary)"><span class="msr">send</span></button>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

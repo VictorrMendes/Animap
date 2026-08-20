@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Adoção</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .ad-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px; }
+  .ad-card { background:var(--surface); border-radius:20px; box-shadow:var(--elev-1); overflow:hidden; }
+  .ad-card .img{ position:relative; aspect-ratio:1 }
+  .ad-card .img img{ width:100%;height:100%;object-fit:cover }
+  .ad-card .img .badge{ position:absolute; top:8px; left:8px }
+  .ad-card .img .fav{ position:absolute; top:8px; right:8px; width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,.9);display:grid;place-items:center;color:var(--status-adoption) }
+  .ad-card .body{ padding:10px 12px 12px; display:flex; flex-direction:column; gap:5px }
+  .ad-tags{ display:flex; gap:4px; flex-wrap:wrap }
+  .mini-tag{ font-size:10px; font-weight:700; padding:3px 7px; border-radius:999px; background:#efeaf7; color:var(--status-adoption); display:inline-flex; align-items:center; gap:2px }
+  .mini-tag .msr{ font-size:12px }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">❤️ Adoção — animais disponíveis</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="appbar"><span class="title">Adoção</span><div class="spacer"></div><button class="iconbtn"><span class="msr">tune</span></button></div>
+      <div class="screen">
+        <div class="pad" style="padding-bottom:0"><div class="searchbar"><span class="msr">search</span>Buscar disponíveis para adoção...</div></div>
+        <div class="filter-row" style="border-bottom:none">
+          <span class="chip active">Todos</span><span class="chip">🐶 Cães</span><span class="chip">🐱 Gatos</span>
+          <span class="chip">Filhotes</span><span class="chip">Castrados</span>
+        </div>
+
+        <div class="ad-grid" style="padding-top:0">
+          <div class="ad-card">
+            <div class="img"><img src="https://images.unsplash.com/photo-1425082661705-1834bfd09dca?w=400&q=80&auto=format&fit=crop"><span class="badge adoption"><span class="msr">favorite</span>ADOÇÃO</span><div class="fav"><span class="msr fill" style="font-size:18px">favorite</span></div></div>
+            <div class="body"><div class="h4">"Mingau"</div><div class="caption">🐱 Gato · ~2 anos · médio</div>
+              <div class="ad-tags"><span class="mini-tag"><span class="msr">check</span>Castrado</span><span class="mini-tag"><span class="msr">vaccines</span>Vacinado</span></div></div>
+          </div>
+          <div class="ad-card">
+            <div class="img"><img src="https://images.unsplash.com/photo-1591160690555-5debfba289f0?w=400&q=80&auto=format&fit=crop"><span class="badge adoption"><span class="msr">favorite</span>ADOÇÃO</span><div class="fav"><span class="msr" style="font-size:18px">favorite_border</span></div></div>
+            <div class="body"><div class="h4">"Thor"</div><div class="caption">🐶 Cão · filhote · pequeno</div>
+              <div class="ad-tags"><span class="mini-tag"><span class="msr">vaccines</span>Vacinado</span><span class="mini-tag"><span class="msr">medication</span>Vermifugado</span></div></div>
+          </div>
+          <div class="ad-card">
+            <div class="img"><img src="https://images.unsplash.com/photo-1495360010541-f48722b34f7d?w=400&q=80&auto=format&fit=crop"><span class="badge adoption"><span class="msr">favorite</span>ADOÇÃO</span><div class="fav"><span class="msr" style="font-size:18px">favorite_border</span></div></div>
+            <div class="body"><div class="h4">"Lua"</div><div class="caption">🐱 Gata · adulta · médio</div>
+              <div class="ad-tags"><span class="mini-tag"><span class="msr">check</span>Castrada</span></div></div>
+          </div>
+          <div class="ad-card">
+            <div class="img"><img src="https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=400&q=80&auto=format&fit=crop"><span class="badge adoption"><span class="msr">favorite</span>ADOÇÃO</span><div class="fav"><span class="msr" style="font-size:18px">favorite_border</span></div></div>
+            <div class="body"><div class="h4">"Bidu"</div><div class="caption">🐶 Cão · adulto · grande</div>
+              <div class="ad-tags"><span class="mini-tag"><span class="msr">check</span>Castrado</span><span class="mini-tag"><span class="msr">vaccines</span>Vacinado</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <a class="tab"><span class="msr">home</span>Feed</a>
+        <a class="tab"><span class="msr">map</span>Mapa</a>
+        <a class="tab fab-slot"><button class="fab"><span class="msr">add</span></button></a>
+        <a class="tab active"><span class="msr">favorite</span>Adoção</a>
+        <a class="tab"><span class="msr">person</span>Perfil</a>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

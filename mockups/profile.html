@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Perfil</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .cover { height:120px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); position:relative; }
+  .profile-top { padding:0 16px; margin-top:-48px; position:relative; }
+  .stats { display:flex; gap:20px; }
+  .stats .st{ text-align:center } .stats .st b{ font-size:18px; font-weight:800 } .stats .st span{ font-size:12px; color:var(--text-secondary) }
+  .prof-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
+  .prof-grid .cell{ aspect-ratio:1; position:relative; background:var(--divider) }
+  .prof-grid .cell img{ width:100%;height:100%;object-fit:cover }
+  .prof-grid .cell .st{ position:absolute; top:6px; right:6px; width:20px;height:20px;border-radius:999px;display:grid;place-items:center }
+  .prof-grid .cell .st .msr{ font-size:13px; color:#fff }
+  .tabs { display:flex; border-top:1px solid var(--divider); border-bottom:1px solid var(--divider); }
+  .tabs .t{ flex:1; text-align:center; padding:12px; color:var(--text-disabled); }
+  .tabs .t.on{ color:var(--primary); border-bottom:2px solid var(--primary) }
+  .tabs .t .msr{ font-size:24px }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">👤 Perfil — usuário verificado (ONG)</div>
+    <div class="phone">
+      <div class="statusbar on-color"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="screen">
+        <div class="cover">
+          <div class="row" style="justify-content:space-between;padding:12px 12px 0">
+            <button class="iconbtn" style="color:#fff"><span class="msr">arrow_back</span></button>
+            <button class="iconbtn" style="color:#fff"><span class="msr">menu</span></button>
+          </div>
+        </div>
+        <div class="profile-top">
+          <div class="row" style="justify-content:space-between;align-items:flex-end">
+            <div class="avatar-verified"><img class="avatar av-96" style="border:4px solid var(--surface)" src="https://i.pravatar.cc/200?img=32"><span class="seal" style="width:26px;height:26px;bottom:2px;right:2px"><span class="msr" style="font-size:16px">verified</span></span></div>
+            <div class="stats" style="padding-bottom:8px">
+              <div class="st"><b>128</b><span>Posts</span></div>
+              <div class="st"><b>4.2k</b><span>Seguidores</span></div>
+              <div class="st"><b>86</b><span>Seguindo</span></div>
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <div class="row gap-1"><span class="h3">ONG Patas do Bem</span><span class="msr" style="color:var(--info);font-variation-settings:'FILL' 1">verified</span></div>
+            <div class="caption" style="margin-top:2px">@ong.patas_do_bem · Organização verificada</div>
+            <div class="small" style="margin-top:6px">Resgate e adoção responsável em São Paulo 🐾 Ajude a transformar vidas.</div>
+            <div class="location-badge" style="margin-top:6px"><span class="msr">location_on</span>Pinheiros, São Paulo</div>
+          </div>
+          <div class="row gap-2" style="margin-top:14px">
+            <button class="btn btn-primary" style="flex:1"><span class="msr" style="font-size:20px">person_add</span>Seguir</button>
+            <button class="btn btn-secondary" style="flex:1"><span class="msr" style="font-size:20px">chat</span>Mensagem</button>
+            <button class="iconbtn" style="border:1.5px solid var(--border);width:52px;height:52px;border-radius:16px"><span class="msr">share</span></button>
+          </div>
+        </div>
+
+        <div class="tabs" style="margin-top:16px">
+          <div class="t on"><span class="msr">grid_on</span></div>
+          <div class="t"><span class="msr">favorite</span></div>
+          <div class="t"><span class="msr">bookmark</span></div>
+        </div>
+
+        <div class="prof-grid">
+          <div class="cell"><img src="https://images.unsplash.com/photo-1425082661705-1834bfd09dca?w=300&q=80&auto=format&fit=crop"><span class="st" style="background:var(--status-adoption)"><span class="msr">favorite</span></span></div>
+          <div class="cell"><img src="https://images.unsplash.com/photo-1591160690555-5debfba289f0?w=300&q=80&auto=format&fit=crop"><span class="st" style="background:var(--status-adoption)"><span class="msr">favorite</span></span></div>
+          <div class="cell"><img src="https://images.unsplash.com/photo-1495360010541-f48722b34f7d?w=300&q=80&auto=format&fit=crop"><span class="st" style="background:var(--status-adopted)"><span class="msr">check</span></span></div>
+          <div class="cell"><img src="https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?w=300&q=80&auto=format&fit=crop"><span class="st" style="background:var(--status-adoption)"><span class="msr">favorite</span></span></div>
+          <div class="cell"><img src="https://images.unsplash.com/photo-1533738363-b7f9aef128ce?w=300&q=80&auto=format&fit=crop"><span class="st" style="background:var(--status-street)"><span class="msr">emoji_nature</span></span></div>
+          <div class="cell"><img src="https://images.unsplash.com/photo-1574158622682-e40e69881006?w=300&q=80&auto=format&fit=crop"><span class="st" style="background:var(--status-adoption)"><span class="msr">favorite</span></span></div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <a class="tab"><span class="msr">home</span>Feed</a>
+        <a class="tab"><span class="msr">map</span>Mapa</a>
+        <a class="tab fab-slot"><button class="fab"><span class="msr">add</span></button></a>
+        <a class="tab"><span class="msr">search</span>Perdidos</a>
+        <a class="tab active"><span class="msr">person</span>Perfil</a>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

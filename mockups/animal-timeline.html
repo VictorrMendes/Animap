@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Animal consolidado</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .animal-hero { background:var(--surface); padding:16px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .nick-list{ display:flex; gap:6px; flex-wrap:wrap; justify-content:center }
+  .tl { padding:8px 16px 16px; position:relative; }
+  .tl-item { display:flex; gap:14px; position:relative; padding-bottom:20px; }
+  .tl-item:not(:last-child)::before{ content:""; position:absolute; left:17px; top:36px; bottom:-4px; width:2px; background:var(--divider) }
+  .tl-ic{ width:36px;height:36px;border-radius:999px;display:grid;place-items:center;color:#fff;flex:none;z-index:1;box-shadow:var(--elev-1) }
+  .tl-body{ flex:1; background:var(--surface); border-radius:16px; box-shadow:var(--elev-1); padding:12px; }
+  .tl-body .tt{ font-weight:700; font-size:14px } .tl-body .dt{ font-size:12px; color:var(--text-secondary) }
+  .tl-body img{ width:100%; height:150px; object-fit:cover; border-radius:12px; margin-top:8px }
+  .verified-by{ display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--info); margin-top:6px }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">🐾 Animal consolidado — Timeline (só existe após match confirmado)</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="appbar"><button class="iconbtn"><span class="msr">arrow_back</span></button><span class="title">Animal</span><div class="spacer"></div><button class="iconbtn"><span class="msr">share</span></button></div>
+      <div class="screen">
+        <div class="animal-hero">
+          <img class="avatar av-96" src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=300&q=80&auto=format&fit=crop">
+          <div class="badge adopted" style="height:28px"><span class="msr">home</span>ADOTADO</div>
+          <div class="caption" style="text-align:center">Apelidos conhecidos</div>
+          <div class="nick-list">
+            <span class="chip species">"Rex"</span><span class="chip species">"Amarelo"</span><span class="chip species">"Caramelo"</span>
+          </div>
+          <div class="row gap-4" style="margin-top:6px">
+            <div class="center"><b style="font-size:16px">3</b><div class="caption">Posts</div></div>
+            <div class="center"><b style="font-size:16px">🐶</b><div class="caption">Cão</div></div>
+            <div class="center"><b style="font-size:16px">5</b><div class="caption">eventos</div></div>
+          </div>
+        </div>
+
+        <div class="sec-title"><h3>Linha do tempo</h3><span class="caption">events (ADR-004)</span></div>
+
+        <div class="tl">
+          <div class="tl-item">
+            <div class="tl-ic" style="background:var(--status-adopted)"><span class="msr" style="font-size:20px">home</span></div>
+            <div class="tl-body"><div class="tt">Adotado 🎉</div><div class="dt">10/07/2026</div>
+              <div class="small" style="margin-top:4px">Encontrou um lar definitivo com a família Alves.</div>
+              <div class="verified-by"><span class="msr" style="font-size:14px">verified</span>Registrado por ong.patas_do_bem</div></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-ic" style="background:var(--status-found)"><span class="msr" style="font-size:20px">link</span></div>
+            <div class="tl-body"><div class="tt">Posts vinculados · caso encerrado</div><div class="dt">05/07/2026</div>
+              <div class="small" style="margin-top:4px">Victor confirmou que o cão encontrado por Maria é o "Rex".</div></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-ic" style="background:var(--status-found)"><span class="msr" style="font-size:20px">check_circle</span></div>
+            <div class="tl-body"><div class="tt">Encontrado por marina.alves</div><div class="dt">04/07/2026</div>
+              <img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=500&q=80&auto=format&fit=crop"></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-ic" style="background:var(--status-lost)"><span class="msr" style="font-size:20px">error</span></div>
+            <div class="tl-body"><div class="tt">Reportado perdido por victor.souza</div><div class="dt">03/07/2026</div>
+              <img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=500&q=80&auto=format&fit=crop"></div>
+          </div>
+        </div>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

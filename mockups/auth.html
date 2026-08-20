@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Entrar</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .auth-hero{ background:linear-gradient(160deg,var(--primary-dark),var(--primary) 55%,var(--primary-light)); color:#fff; padding:56px 24px 40px; border-radius:0 0 var(--r-sheet) var(--r-sheet); position:relative; overflow:hidden }
+  .auth-hero .paw{ position:absolute; opacity:.12; font-size:120px }
+  .auth-brand{ display:flex; align-items:center; gap:8px; font-size:34px; font-weight:800; letter-spacing:-.02em }
+  .auth-body{ padding:28px 24px; display:flex; flex-direction:column; gap:16px }
+  .social{ height:52px; border-radius:16px; border:1.5px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; gap:10px; font-weight:600; font-size:15px }
+  .divider-or{ display:flex; align-items:center; gap:12px; color:var(--text-disabled); font-size:13px }
+  .divider-or::before,.divider-or::after{ content:""; flex:1; height:1px; background:var(--divider) }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">🔐 Entrar / Cadastro</div>
+    <div class="phone">
+      <div class="statusbar on-color"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="screen">
+        <div class="auth-hero">
+          <span class="paw msr" style="top:-10px;right:-10px">pets</span>
+          <span class="paw msr" style="bottom:10px;left:120px;font-size:70px">pets</span>
+          <div class="auth-brand"><span class="msr fill" style="font-size:40px">pets</span>AniMap</div>
+          <div style="margin-top:12px;font-size:16px;opacity:.92;max-width:260px">A rede social que conecta pessoas e animais para resgates, reencontros e adoções.</div>
+        </div>
+        <div class="auth-body">
+          <div class="h2">Bem-vindo de volta</div>
+          <div class="field"><label>E-mail</label><div class="input"><span class="msr">mail</span><span>victor@email.com</span></div></div>
+          <div class="field"><label>Senha</label><div class="input"><span class="msr">lock</span><span>••••••••</span><div class="grow"></div><span class="msr">visibility_off</span></div></div>
+          <div style="text-align:right"><a class="small" style="color:var(--primary);font-weight:600;text-decoration:none">Esqueci minha senha</a></div>
+          <button class="btn btn-primary">Entrar</button>
+          <div class="divider-or">ou continue com</div>
+          <div class="social"><span class="msr" style="color:#EA4335">g_translate</span>Google</div>
+          <div class="center small" style="margin-top:8px">Não tem conta? <a style="color:var(--primary);font-weight:700;text-decoration:none">Criar conta</a></div>
+        </div>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

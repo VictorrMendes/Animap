@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniMap — Novo Post</title>
+<link rel="stylesheet" href="animap.css">
+<style>
+  .photo-picker { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; }
+  .photo-picker .ph-cell { aspect-ratio:1; border-radius:14px; overflow:hidden; background:var(--divider); position:relative; }
+  .photo-picker .ph-cell img{ width:100%;height:100%;object-fit:cover }
+  .photo-picker .add { border:1.5px dashed var(--border); display:grid; place-items:center; color:var(--text-disabled); background:var(--surface); }
+  .cover-tag { position:absolute; bottom:6px; left:6px; background:rgba(13,15,20,.7); color:#fff; font-size:10px; font-weight:700; padding:3px 7px; border-radius:999px; }
+  .status-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .status-opt { border:1.5px solid var(--border); border-radius:16px; padding:12px; display:flex; align-items:center; gap:10px; cursor:pointer; background:var(--surface); font-weight:600; font-size:14px; }
+  .status-opt .swatch{ width:14px;height:14px;border-radius:999px }
+  .status-opt.sel { border-color:var(--status-lost); background:#fdecec; }
+  .info-box { display:flex; gap:10px; background:#fff8e6; border:1px solid #ffe4a3; border-radius:14px; padding:12px; font-size:13px; color:#8a6100; }
+  .info-box .msr{ color:var(--amber); font-size:20px }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="phone-label">➕ Registrar novo Post — status LOST (perdido)</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><div class="notch"></div><div class="right"><span class="msr">signal_cellular_alt</span><span class="msr">wifi</span><span class="msr">battery_full</span></div></div>
+      <div class="appbar">
+        <button class="iconbtn"><span class="msr">close</span></button>
+        <span class="title">Novo Post</span>
+        <div class="spacer"></div>
+        <button class="btn btn-primary btn-sm">Publicar</button>
+      </div>
+      <div class="screen">
+        <div class="pad col gap-4">
+
+          <div class="field">
+            <label>Fotos <span class="caption">(a 1ª é a capa · ADR-015)</span></label>
+            <div class="photo-picker">
+              <div class="ph-cell"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=300&q=80&auto=format&fit=crop"><span class="cover-tag">CAPA</span></div>
+              <div class="ph-cell"><img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?w=300&q=80&auto=format&fit=crop"></div>
+              <div class="ph-cell add"><span class="msr" style="font-size:32px">add_a_photo</span></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Status da publicação</label>
+            <div class="status-grid">
+              <div class="status-opt"><span class="swatch" style="background:var(--status-street)"></span>🐶 Animal de rua</div>
+              <div class="status-opt sel"><span class="swatch" style="background:var(--status-lost)"></span>🔴 Perdido</div>
+              <div class="status-opt"><span class="swatch" style="background:var(--status-found)"></span>🔵 Encontrado</div>
+              <div class="status-opt"><span class="swatch" style="background:var(--status-adoption)"></span>💜 Adoção</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Espécie</label>
+            <div class="row gap-2 wrap">
+              <span class="chip active">🐶 Cão</span><span class="chip species">🐱 Gato</span>
+              <span class="chip species">🐦 Ave</span><span class="chip species">🐰 Coelho</span><span class="chip species">🐢 Outro</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Apelido <span class="caption">(pertence a este Post)</span></label>
+            <div class="input"><span class="msr">sell</span><span>Rex</span></div>
+          </div>
+
+          <div class="field">
+            <label>Legenda</label>
+            <div class="textarea">Corgi macho sumiu ontem à noite perto do metrô. Muito dócil, atende pelo nome...</div>
+          </div>
+
+          <div class="field">
+            <label>Localização</label>
+            <div class="input"><span class="msr">location_on</span><span>Vila Madalena, São Paulo</span><div class="grow"></div><span class="msr" style="color:var(--primary)">edit_location</span></div>
+          </div>
+
+          <div class="info-box">
+            <span class="msr">shield</span>
+            <div>Por ser um Post <b>Perdido</b>, a localização exata será <b>ofuscada em 100–300&nbsp;m</b> antes de salvar, para proteger sua privacidade. <span class="caption">(ADR-009)</span></div>
+          </div>
+
+          <div class="hr"></div>
+          <div class="h4">Detalhes do animal perdido</div>
+
+          <div class="row gap-3">
+            <div class="field grow"><label>Cor</label><div class="input"><span>Caramelo</span></div></div>
+            <div class="field grow"><label>Porte</label><div class="input"><span>Médio</span><div class="grow"></div><span class="msr">expand_more</span></div></div>
+          </div>
+          <div class="field"><label>Data do desaparecimento</label><div class="input"><span class="msr">calendar_today</span><span>03/07/2026</span></div></div>
+          <div class="field"><label>Telefone / WhatsApp</label><div class="input"><span class="msr">call</span><span>(11) 9 9999-0000</span></div></div>
+          <div class="field"><label>Recompensa <span class="caption">(opcional)</span></label><div class="input"><span class="ph">R$ —</span></div></div>
+
+          <button class="btn btn-primary" style="margin-top:8px"><span class="msr">campaign</span>Publicar e alertar a região</button>
+          <div style="height:16px"></div>
+        </div>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

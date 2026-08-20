@@ -1,0 +1,4 @@
+# Sirius index artifacts
+sirius.db
+sirius.db-wal
+sirius.db-shm
