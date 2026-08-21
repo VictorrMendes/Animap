@@ -369,7 +369,7 @@ Acessado a partir de uma notificação de sugestão de match. A leitura do docum
 
 # 17. Mapa
 
-Mapa utilizando `react-native-maps` + tiles OpenStreetMap/OpenFreeMap no MVP (ADR-024 — MapLibre somente na Fase 2, com Development Build). Atribuição OSM visível é obrigatória.
+Mapa utilizando **MapLibre React Native** + tiles CARTO/OpenStreetMap (ADR-025 — Development Build desde o MVP). Atribuição OSM visível é obrigatória.
 
 Visual minimalista, poucos labels, poucas cores.
 

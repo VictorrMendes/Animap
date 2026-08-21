@@ -1,30 +1,36 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimalMatchingService } from '@/features/animals/services/AnimalMatchingService';
 import { CommentCard } from '@/features/comments/components/CommentCard';
+import { MapService } from '@/features/map/services/MapService';
 import { useAddComment, useComments } from '@/features/comments/hooks/useComments';
 import { useUser } from '@/features/profile/hooks/useUser';
 import { PostStatus, Size } from '@/constants/enums';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { Icon } from '@/shared/components/Icon';
 import { colors } from '@/theme/tokens';
-import type { AdoptionDetails, LostDetails } from '@/types';
+import type { AdoptionDetails, LostDetails, Post } from '@/types';
 
 import { PostFooter } from '../components/PostFooter';
 import { PostHeader } from '../components/PostHeader';
 import { PostMedia } from '../components/PostMedia';
 import { usePost } from '../hooks/usePost';
+import { PostService } from '../services/PostService';
 
 const sizeLabel: Record<Size, string> = {
   [Size.SMALL]: 'Pequeno',
@@ -101,6 +107,12 @@ export function PostDetailScreen() {
   const commentsQuery = useComments(id);
   const addComment = useAddComment(id);
   const [text, setText] = useState('');
+  const inputRef = useRef<TextInput>(null);
+
+  const [showMatchModal, setShowMatchModal] = useState(false);
+  const [candidates, setCandidates] = useState<Post[]>([]);
+  const [isLoadingCandidates, setIsLoadingCandidates] = useState(false);
+  const [isMatching, setIsMatching] = useState(false);
 
   const comments = commentsQuery.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -116,7 +128,7 @@ export function PostDetailScreen() {
       <View>
         {author ? <PostHeader post={post} author={author} /> : null}
         <PostMedia post={post} />
-        <PostFooter post={post} />
+        <PostFooter post={post} onCommentPress={() => inputRef.current?.focus()} />
 
         <View className="px-3 pb-1 pt-[2px]">
           <Text className="text-[14px] text-text-primary">
@@ -128,6 +140,39 @@ export function PostDetailScreen() {
 
         <View className="mt-2 h-[1px] bg-divider" />
 
+        {post.animalId ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/(app)/animal/[id]', params: { id: post.animalId! } })}
+            className="flex-row items-center gap-2 border-b border-divider px-4 py-3"
+          >
+            <Icon name="pets" size={18} color={colors.primary} />
+            <Text className="flex-1 font-semibold text-[14px] text-primary">
+              Ver perfil consolidado do animal
+            </Text>
+            <Icon name="chevron_right" size={20} color={colors.textDisabled} />
+          </Pressable>
+        ) : (post.status === PostStatus.LOST || post.status === PostStatus.FOUND || post.status === PostStatus.STREET) && post.location ? (
+          <Pressable
+            onPress={() => {
+              setShowMatchModal(true);
+              setIsLoadingCandidates(true);
+              MapService.getPostsInBounds(post.location!, 10000)
+                .then(posts => {
+                  setCandidates(posts.filter(p => p.id !== post.id && p.species === post.species && !p.animalId));
+                })
+                .catch(() => Alert.alert('Erro', 'Falha ao buscar candidatos.'))
+                .finally(() => setIsLoadingCandidates(false));
+            }}
+            className="flex-row items-center gap-2 border-b border-divider px-4 py-3"
+          >
+            <Icon name="search" size={18} color={colors.primary} />
+            <Text className="flex-1 font-semibold text-[14px] text-primary">
+              Este é o mesmo animal de outro post?
+            </Text>
+            <Icon name="chevron_right" size={20} color={colors.textDisabled} />
+          </Pressable>
+        ) : null}
+
         {post.status === PostStatus.ADOPTION && post.adoptionDetails ? (
           <AdoptionSection details={post.adoptionDetails} />
         ) : null}
@@ -135,8 +180,25 @@ export function PostDetailScreen() {
           <LostSection details={post.lostDetails} />
         ) : null}
 
-        <View className="border-t border-divider px-4 pb-1 pt-3">
+        <View className="border-t border-divider px-4 pb-1 pt-3 flex-row justify-between items-center">
           <Text className="font-bold text-[16px] text-text-primary">Comentários</Text>
+          {post.authorId === author?.id ? (
+            <Pressable
+              onPress={() => {
+                Alert.alert('Excluir', 'Tem certeza?', [
+                  { text: 'Não', style: 'cancel' },
+                  { text: 'Sim', style: 'destructive', onPress: () => {
+                      PostService.deletePost(post.id, author.id, post.status)
+                        .then(() => router.back())
+                        .catch(() => {});
+                    } 
+                  }
+                ]);
+              }}
+            >
+              <Text className="text-[14px] text-error">Excluir Post</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     ) : null;
@@ -178,6 +240,7 @@ export function PostDetailScreen() {
 
           <View className="flex-row items-center gap-[10px] border-t border-divider bg-surface px-3 py-[10px]">
             <TextInput
+              ref={inputRef}
               className="h-[44px] flex-1 rounded-chip border border-border bg-background px-[14px] font-sans text-[14px] text-text-primary"
               placeholder="Adicione um comentário..."
               placeholderTextColor={colors.textDisabled}
@@ -193,6 +256,66 @@ export function PostDetailScreen() {
           </View>
         </KeyboardAvoidingView>
       )}
+
+      <Modal visible={showMatchModal} transparent animationType="slide" onRequestClose={() => setShowMatchModal(false)}>
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-surface rounded-t-[20px] h-[70%]">
+            <View className="flex-row items-center justify-between px-4 py-4 border-b border-divider">
+              <Text className="font-bold text-[16px] text-text-primary">Selecionar Post Candidato</Text>
+              <Pressable onPress={() => setShowMatchModal(false)} hitSlop={8}>
+                <Icon name="close" size={24} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+            {isLoadingCandidates ? (
+              <ActivityIndicator className="mt-8" color={colors.primary} />
+            ) : (
+              <ScrollView className="flex-1">
+                {candidates.length === 0 ? (
+                  <Text className="p-6 text-center text-[14px] text-text-secondary">
+                    Nenhum post candidato (mesma espécie) encontrado num raio de 10km.
+                  </Text>
+                ) : (
+                  candidates.map(candidate => (
+                    <Pressable
+                      key={candidate.id}
+                      onPress={() => {
+                        Alert.alert('Sugerir Match', 'Tem certeza que este é o mesmo animal?', [
+                          { text: 'Não', style: 'cancel' },
+                          { text: 'Sim', onPress: () => {
+                              setIsMatching(true);
+                              AnimalMatchingService.proposeMatch(post!.id, candidate.id)
+                                .then(() => {
+                                  Alert.alert('Sucesso', 'Sugestão de match enviada!');
+                                  setShowMatchModal(false);
+                                })
+                                .catch(e => Alert.alert('Erro', e.message))
+                                .finally(() => setIsMatching(false));
+                            }
+                          }
+                        ]);
+                      }}
+                      className="flex-row items-center gap-3 border-b border-divider px-4 py-3 active:bg-divider"
+                    >
+                      <Icon name="pets" size={24} color={colors.textSecondary} />
+                      <View className="flex-1">
+                        <Text className="font-semibold text-[14px] text-text-primary">
+                          {candidate.nickname || 'Sem nome'}
+                        </Text>
+                        <Text className="text-[12px] text-text-secondary">{candidate.status}</Text>
+                      </View>
+                    </Pressable>
+                  ))
+                )}
+              </ScrollView>
+            )}
+            {isMatching && (
+              <View className="absolute inset-0 items-center justify-center bg-surface/50">
+                <ActivityIndicator size="large" color={colors.primary} />
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

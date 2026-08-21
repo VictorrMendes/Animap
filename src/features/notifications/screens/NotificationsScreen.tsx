@@ -24,6 +24,8 @@ export function NotificationsScreen() {
     if (!n.read) markRead.mutate([n.id]);
     if (n.type === NotificationType.FOLLOW && n.actorId) {
       router.push({ pathname: '/(app)/user/[id]', params: { id: n.actorId } });
+    } else if (n.type === NotificationType.ANIMAL_MATCH_SUGGESTION && n.matchSuggestionId) {
+      router.push({ pathname: '/(app)/match/[id]', params: { id: n.matchSuggestionId } });
     } else if (n.postId) {
       router.push({ pathname: '/(app)/post/[id]', params: { id: n.postId } });
     }

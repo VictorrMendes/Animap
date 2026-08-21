@@ -21,18 +21,18 @@ Nenhuma dependência deve ser adicionada ao projeto sem antes ser documentada aq
 | Item            | Versão                |
 | --------------- | --------------------- |
 | Expo SDK        | 54                    |
-| Expo Go         | 54.0.8                |
+| Ambiente        | **Development Build (EAS Build)** — ADR-025 |
 | React Native    | Compatível com SDK 54 |
 | Node.js         | LTS compatível        |
 | Package Manager | npm                   |
 
 Regras adicionais:
 
-* O app deve funcionar integralmente no Expo Go 54.0.8 durante o MVP.
-* Não utilizar bibliotecas que exijam Bare Workflow / Dev Client durante o MVP.
+* O app roda em **Development Build** desde o dia zero (ADR-025) — o Expo Go **não** é mais o ambiente-alvo. Bibliotecas nativas (ex.: MapLibre) são permitidas, desde que compatíveis com o Expo SDK 54.
+* Configurar o perfil `development` em `eas.json` e distribuir o Dev Build para testar em device.
 * Sempre instalar dependências com `npx expo install <pacote>` para garantir a versão compatível com o SDK instalado.
 * TypeScript strict mode obrigatório.
-* Antes de adicionar qualquer biblioteca nova, verificar compatibilidade com Expo SDK 54 e com Expo Go 54.0.8 (changelog oficial do Expo e `expo doctor`).
+* Antes de adicionar qualquer biblioteca nova, verificar compatibilidade com Expo SDK 54 (changelog oficial do Expo e `expo doctor`). A restrição anterior "compatível com Expo Go 54.0.8" foi removida por ADR-025.
 
 ---
 
@@ -53,8 +53,8 @@ Regras adicionais:
 | Banco           | Cloud Firestore              |
 | Storage (imagens) | Cloudinary (upload unsigned via preset) |
 | Auth            | Firebase Authentication       |
-| Mapa            | `react-native-maps` no MVP (embutido no Expo Go — ADR-024); MapLibre React Native apenas na Fase 2, com Development Build |
-| Tiles           | CARTO basemaps (dados OSM, raster via `UrlTile`, sem API key — o tile server público do OSM proíbe apps/retorna 403) |
+| Mapa            | **MapLibre React Native** (ADR-025 — Dev Build desde o MVP; supersede o `react-native-maps` paliativo do ADR-024) |
+| Tiles           | CARTO basemaps (dados OSM, sem API key — o tile server público do OSM proíbe apps/retorna 403) |
 | Localização     | Expo Location                 |
 | Câmera          | Expo Camera                   |
 | Galeria         | Expo Image Picker             |
@@ -69,7 +69,7 @@ Adicionadas para suportar Feed, Posts, curtidas, comentários, seguidores e noti
 
 | Necessidade                                   | Biblioteca                    | Motivo |
 | ---------------------------------------------- | ------------------------------ | ------ |
-| Geohash para geoqueries de proximidade (Mapa, Matching) | `geofire-common`      | Biblioteca oficial para gerar/consultar geohash (precisão de 9 caracteres — ver [architecture-decisions.md](architecture-decisions.md) ADR-014). Pure JS, compatível com Expo Go. |
+| Geohash para geoqueries de proximidade (Mapa, Matching) | `geofire-common`      | Biblioteca oficial para gerar/consultar geohash (precisão de 9 caracteres — ver [architecture-decisions.md](architecture-decisions.md) ADR-014). Pure JS. |
 | Lista de alta performance (Feed, comentários)  | `@shopify/flash-list`          | Substitui `FlatList` em listas longas com melhor performance de renderização e reciclagem de células. Compatível com Expo Go. |
 | Exibição e cache de imagens (fotos de Posts, avatares) | `expo-image`             | Cache de disco/memória nativo, placeholders, transições suaves. Substitui `Image` padrão do React Native. Compatível com Expo Go. |
 | Compressão/redimensionamento de fotos antes do upload | `expo-image-manipulator`  | Reduz o tamanho das fotos enviadas pelo usuário antes do upload ao Storage. Já faz parte do ecossistema Expo. |
@@ -80,11 +80,10 @@ Adicionadas para suportar Feed, Posts, curtidas, comentários, seguidores e noti
 | Carrossel de imagens em um Post com múltiplas fotos | Componente próprio sobre `FlatList`/`Reanimated` | Evita adicionar biblioteca externa de carrossel; reaproveita libs já presentes na stack. |
 | Fonte oficial Inter (Design System §5) | `@expo-google-fonts/inter` + `expo-font` | Carregamento da única fonte permitida pelo Design System. Compatível com Expo Go. |
 | Ícones Material Symbols Rounded (Design System §9) | Arquivo de fonte estático em `assets/fonts/` carregado via `expo-font` | `@expo/vector-icons` não inclui Material Symbols (apenas Material Icons antigos); o Design System exige a versão Rounded — bundle do arquivo `.ttf` oficial resolve sem dependência nativa. |
-| Mapa (MVP) | `react-native-maps` + `UrlTile` OSM | Única opção de mapa embutida no Expo Go (ADR-024). MapLibre exige Dev Build e fica para a Fase 2. Atribuição OSM obrigatória na UI. |
+| Mapa (MVP) | **MapLibre React Native** + tiles OSM | Alvo original; viável desde o MVP porque o projeto usa Development Build (ADR-025). Atribuição OSM obrigatória na UI. |
+| Imagens (upload/CDN) | **Cloudinary** (`StorageService`) | Upload + transformação/otimização (thumbnails, compressão on-the-fly). Preset restrito + pasta por `userId`. Substitui Firebase Storage para imagens (ADR-026). |
 
-Nenhuma dessas bibliotecas exige Bare Workflow — todas funcionam integralmente no Expo Go 54.0.8.
-
-> ⚠️ Nota de auditoria (ADR-024): a versão anterior deste documento listava "MapLibre React Native" como mapa do MVP, o que contradizia a exigência de funcionar no Expo Go — MapLibre RN é biblioteca nativa não embutida no Expo Go. Nunca reintroduzir MapLibre antes da adoção do Development Build.
+Com Development Build (ADR-025), bibliotecas nativas como MapLibre são permitidas — a antiga restrição "funcionar no Expo Go" não se aplica mais.
 
 ---
 
@@ -108,7 +107,9 @@ Quando a Fase 2 justificar busca full-text (apelido, raça, bairro, tags), a bib
 
 # 7. Observação Importante — Notificações Push
 
-Desde a mudança de política do Expo (a partir do SDK 53), o **Expo Go no Android não suporta mais notificações push remotas** — apenas notificações locais continuam funcionando normalmente no Expo Go.
+> **Atualização (ADR-025):** com o projeto rodando em **Development Build desde o dia zero**, o push remoto (`expo-notifications` + FCM) **passa a ser viável no MVP** — a limitação abaixo era específica do Expo Go, que não é mais o ambiente-alvo. O fan-out amplo do alerta comunitário (`LOST_ALERT`) continua dependente de Cloud Functions (Fase 2, ADR-001/021); a derivação local do alerta segue como mecanismo base.
+
+Contexto histórico: desde a mudança de política do Expo (a partir do SDK 53), o **Expo Go no Android não suportava notificações push remotas** — apenas notificações locais funcionavam no Expo Go.
 
 Implicações para o AniMap:
 
@@ -131,7 +132,7 @@ Antes de instalar qualquer dependência:
 
 # 9. Regras para ChatGPT e Claude
 
-* Nunca sugerir bibliotecas que quebrem a compatibilidade com Expo Go 54.0.8.
+* Nunca sugerir bibliotecas incompatíveis com o Expo SDK 54 (Development Build — ADR-025).
 * Sempre preferir bibliotecas já presentes nesta stack antes de propor uma nova.
 * Nunca instalar dependências de push notification nativas fora do `expo-notifications`.
 * Sempre justificar tecnicamente qualquer nova dependência antes de adicioná-la a este documento.

@@ -6,6 +6,7 @@ import { collection, doc, getDoc, increment, runTransaction, serverTimestamp } f
 
 import { NotificationType } from '@/constants/enums';
 import { auth, db } from '@/shared/services/firebase';
+import { RateLimitService } from '@/shared/services/RateLimitService';
 
 import { followId } from '../followId';
 
@@ -16,12 +17,16 @@ export const FollowService = {
     if (!uid) throw new Error('Entre para seguir.');
     if (uid === targetUserId) throw new Error('Você não pode seguir a si mesmo.');
 
+    await RateLimitService.checkLimit(uid, 'follows');
+
     const followRef = doc(db, 'follows', followId(uid, targetUserId));
     const meRef = doc(db, 'users', uid);
     const targetRef = doc(db, 'users', targetUserId);
 
     return runTransaction(db, async (tx) => {
+      // Leitura antes da escrita: applyLimitTx (get+set de rateLimits) vem depois do get do follow.
       const followSnap = await tx.get(followRef);
+      await RateLimitService.applyLimitTx(tx, uid, 'follows');
       if (followSnap.exists()) {
         tx.delete(followRef);
         tx.update(targetRef, { followersCount: increment(-1) });

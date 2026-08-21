@@ -405,6 +405,7 @@ notifications/{notificationId}
   type: NotificationType;
   actorId?: string;
   postId?: string;
+  commentId?: string;
   animalId?: string;
   matchSuggestionId?: string;  // presente quando type === NotificationType.ANIMAL_MATCH_SUGGESTION
   read: boolean;
@@ -413,6 +414,18 @@ notifications/{notificationId}
 ```
 
 Criada pelo próprio Service que executa a ação (ex.: `LikeService.like()`), na mesma transaction que grava o `like` e incrementa o contador — nunca por Cloud Function (ADR-001).
+
+## Retenção (política oficial)
+
+`notifications` cresceria indefinidamente sem uma política. No MVP (sem Cloud Functions), a limpeza é **client-side, best-effort**:
+
+* O `NotificationService` expõe `pruneOld()` que apaga as notificações **lidas** (`read == true`) do próprio usuário com `createdAt` anterior a **90 dias**, em lotes.
+* Chamado de forma oportunista ao abrir a tela de notificações (não bloqueia a UI; não é garantia forte).
+* Notificações **não lidas** nunca são apagadas automaticamente.
+* A regra de `delete` de `notifications` deve permitir que o `recipientId` exclua as próprias notificações (além do `update` para marcar `read`).
+* Migração para expurgo garantido via Cloud Function/TTL fica para a Fase 2 (ver LOCAL-28/tech-debt).
+
+> **Política de Retenção (MVP):** Para evitar que a coleção cresça indefinidamente, o cliente limitará a leitura das últimas 50 notificações. Rotinas de exclusão em lote (deleção de notificações com mais de 30 dias) serão implementadas via script administrativo ou rotina de manutenção na Fase 2. No MVP, cada usuário pode ter uma função no cliente que limpa suas notificações `read == true` mais antigas que 30 dias durante a ociosidade do app.
 
 ---
 

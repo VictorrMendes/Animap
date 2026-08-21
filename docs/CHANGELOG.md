@@ -21,6 +21,14 @@ Regras:
 
 ## 2. Histórico
 
+### 2026-08-20 — Decisões de ambiente: Development Build (ADR-025) + formalização Cloudinary (ADR-026)
+
+Decisões do dono do projeto na fase de execução:
+
+- **ADR-025 — Development Build (EAS) desde o dia zero.** Expo Go deixa de ser obrigatório. Libera **MapLibre** (mapa vetorial no MVP, substituindo o paliativo `react-native-maps` do ADR-024) e **push remoto**. Supersede parcialmente ADR-012/024 e revê ADR-021 (fan-out amplo do `LOST_ALERT` segue dependente de Cloud Functions / Fase 2; ADR-001 permanece). Propagado em: `HANDOFF.md`, `tech-stack.md`, `architecture.md`, `design-system.md`, `services.md`, `performance.md`, `ai-rules.md`, `coding-standards.md`, `architecture-decisions.md` (ADR-024 marcada como supersedida).
+- **ADR-026 — Imagens no Cloudinary.** Formaliza como ADR a troca já registrada em 2026-07-05; remove a regra de photo-path do Firebase Storage (não aplicável a URLs Cloudinary), mitigação por preset restrito + pasta por `userId`.
+- **Ambiente:** JDK 17 (Temurin) instalado em `~/.jdks` para o emulador do Firestore (havia só Java 8, insuficiente).
+
 ### 2026-07-05 — Troca de provedor de armazenamento de imagens: Firebase Storage → Cloudinary
 
 Decisão de infraestrutura durante o desenvolvimento: o upload de imagens passa a usar **Cloudinary** (upload *unsigned* via Upload Preset) em vez de Firebase Storage. Motivação: evitar o setup do Storage e usar um CDN de imagens dedicado. A mudança fica isolada na Infrastructure Layer (`StorageService`), sem afetar `PostService` nem a UI. **Segurança:** o API Secret do Cloudinary nunca é embutido no app (cliente sem backend, ADR-001) — apenas o `cloud_name` e o nome do preset (públicos). Documentos propagados: `tech-stack.md` (Storage → Cloudinary), `services.md` (`StorageService`), `security.md` §5 (Uploads). Removidos `storage.rules` e a seção `storage` de `firebase.json`.

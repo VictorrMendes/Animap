@@ -51,7 +51,7 @@ Este documento define as otimizações de performance obrigatórias do AniMap, c
 
 # 6. Clusterização do Mapa
 
-* O mapa exibe Posts, não Animais — em áreas densas, múltiplos marcadores devem ser agrupados visualmente em clusters por proximidade geográfica (geohash), expandindo ao dar zoom. No MVP a renderização é via `react-native-maps` (ADR-024); a clusterização é feita em cima dos dados já limitados pela bounding box (agrupamento por prefixo de geohash), sem biblioteca nativa adicional.
+* O mapa exibe Posts, não Animais — em áreas densas, múltiplos marcadores devem ser agrupados visualmente em clusters por proximidade geográfica (geohash), expandindo ao dar zoom. No MVP a renderização é via **MapLibre React Native** (ADR-025); a clusterização é feita em cima dos dados já limitados pela bounding box (agrupamento por prefixo de geohash).
 * Geoqueries do `MapService` devem ser limitadas à área visível do mapa (bounding box), nunca carregar todos os Posts do banco de uma vez.
 * Marcadores fora da viewport atual não devem ser renderizados.
 

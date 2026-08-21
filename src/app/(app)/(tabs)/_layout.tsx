@@ -30,8 +30,23 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="search"
+        options={{ 
+          title: 'Busca', 
+          tabBarIcon: ({ color }) => <Icon name="search" size={26} color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="lost"
-        options={{ title: 'Perdidos', tabBarIcon: ({ color }) => <Icon name="search" size={26} color={color} /> }}
+        options={{ 
+          title: 'Perdidos', 
+          tabBarIcon: ({ color }) => <Icon name="search" size={26} color={color} />,
+          href: null 
+        }}
+      />
+      <Tabs.Screen
+        name="adoption"
+        options={{ title: 'Adoção', tabBarIcon: ({ color }) => <Icon name="pets" size={26} color={color} /> }}
       />
       <Tabs.Screen
         name="profile"

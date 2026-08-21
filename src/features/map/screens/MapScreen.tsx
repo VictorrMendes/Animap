@@ -13,7 +13,9 @@ import { relativeTime } from '@/shared/utils/time';
 import { colors } from '@/theme/tokens';
 import type { Post } from '@/types';
 
+import { ClusterMarker } from '../components/ClusterMarker';
 import { PostMarker } from '../components/PostMarker';
+import { clusterPosts, precisionForDelta } from '../cluster';
 import { CARTO_TILE_URL, MAX_TILE_Z } from '../constants';
 import { useMapPosts } from '../hooks/useMapPosts';
 
@@ -53,7 +55,10 @@ function PeekCard({ post, onPress }: { post: Post; onPress: () => void }) {
         </View>
         <Text className="font-semibold text-[15px] text-text-primary">{`"${post.nickname}"`}</Text>
         {approximate ? (
-          <Text className="text-[12px] text-text-secondary">Localização aproximada</Text>
+          <View className="flex-row items-center gap-1">
+            <Icon name="radio_button_checked" size={13} color={colors.textSecondary} />
+            <Text className="text-[12px] text-text-secondary">Localização aproximada</Text>
+          </View>
         ) : null}
       </View>
       <Icon name="chevron_right" size={22} color={colors.textDisabled} />
@@ -93,9 +98,29 @@ export function MapScreen() {
         onPress={() => setSelected(null)}
       >
         <UrlTile urlTemplate={CARTO_TILE_URL} maximumZ={MAX_TILE_Z} />
-        {visible.map((p) => (
-          <PostMarker key={p.id} post={p} onSelect={setSelected} />
-        ))}
+        {clusterPosts(visible, precisionForDelta(region.latitudeDelta)).map((item) =>
+          item.type === 'post' ? (
+            <PostMarker key={item.key} post={item.post} onSelect={setSelected} />
+          ) : (
+            <ClusterMarker
+              key={item.key}
+              latitude={item.latitude}
+              longitude={item.longitude}
+              count={item.count}
+              onPress={() =>
+                mapRef.current?.animateToRegion(
+                  {
+                    latitude: item.latitude,
+                    longitude: item.longitude,
+                    latitudeDelta: region.latitudeDelta / 2.5,
+                    longitudeDelta: region.longitudeDelta / 2.5,
+                  },
+                  350,
+                )
+              }
+            />
+          ),
+        )}
       </MapView>
 
       {/* Filtros */}
@@ -107,14 +132,16 @@ export function MapScreen() {
         >
           {FILTERS.map((f) => {
             const active = statusFilter === f.status;
+            const d = f.status !== null ? statusDisplay[f.status] : null;
             return (
               <Pressable
                 key={f.label}
                 onPress={() => setStatusFilter(f.status)}
-                className={`h-[32px] flex-row items-center rounded-chip border px-[14px] shadow ${
+                className={`h-[32px] flex-row items-center gap-[5px] rounded-chip border px-[14px] shadow ${
                   active ? 'border-primary bg-primary' : 'border-border bg-surface'
                 }`}
               >
+                {d ? <Icon name={d.icon} size={16} color={active ? colors.textInverse : d.color} /> : null}
                 <Text className={`font-semibold text-[13px] ${active ? 'text-text-inverse' : 'text-text-primary'}`}>
                   {f.label}
                 </Text>

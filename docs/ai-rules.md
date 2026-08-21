@@ -43,7 +43,7 @@ Toda IA que trabalhar neste projeto deve internalizar o seguinte modelo mental a
 * Nunca acessar Firestore diretamente em telas, componentes ou hooks de UI — sempre via Service.
 * Nunca criar componentes duplicados quando já existe um equivalente em `shared/` ou em outra feature.
 * Nunca alterar decisões arquiteturais sem atualizar a documentação correspondente em `docs/` — incluindo, quando aplicável, registrar uma nova ADR em [architecture-decisions.md](architecture-decisions.md).
-* Nunca instalar dependências incompatíveis com Expo Go 54.0.8 ou que exijam Bare Workflow sem justificativa documentada.
+* Nunca instalar dependências incompatíveis com o Expo SDK 54 / Development Build (ADR-025) sem justificativa documentada. (A restrição "Expo Go 54.0.8" foi removida por ADR-025; bibliotecas nativas como MapLibre são permitidas.)
 * Nunca reutilizar `UserRole.FOSTER` e `AnimalStatus.IN_FOSTER` como se fossem o mesmo conceito (ADR-016).
 
 ---
@@ -102,7 +102,7 @@ Antes de gerar código, toda IA deve confirmar:
 * [ ] Nenhum vínculo automático entre Posts e Animal foi introduzido?
 * [ ] A implementação segue [architecture.md](architecture.md), [coding-standards.md](coding-standards.md) e [design-system.md](design-system.md)?
 * [ ] Services e Hooks foram utilizados corretamente?
-* [ ] Compatibilidade com Expo SDK 54 / Expo Go 54.0.8 foi verificada?
+* [ ] Compatibilidade com Expo SDK 54 (Development Build — ADR-025) foi verificada?
 * [ ] Alguma ambiguidade encontrada já foi resolvida em [architecture-decisions.md](architecture-decisions.md)? Se sim, seguir a ADR em vez de decidir de novo.
 * [ ] Se uma nova ambiguidade estrutural foi encontrada e resolvida agora, ela foi registrada como uma nova ADR?
 * [ ] A documentação correspondente foi atualizada, se necessário?

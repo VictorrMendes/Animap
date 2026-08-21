@@ -211,11 +211,11 @@ Sempre consultar antes de iniciar qualquer implementação.
 O projeto utiliza obrigatoriamente:
 
 * Expo SDK 54
-* Expo Go 54.0.8
+* **Development Build (EAS Build)** como ambiente de execução — ver `docs/architecture-decisions.md` ADR-025
 * React Native
 * TypeScript Strict
 
-Nunca gerar código incompatível com essas versões.
+O **Expo Go deixou de ser obrigatório** (ADR-025): o MVP roda em Development Build desde o dia zero, o que libera bibliotecas nativas (MapLibre) e push remoto. O código deve ser compatível com o Development Build do Expo SDK 54 — não mais limitado ao que roda no Expo Go. Nunca gerar código incompatível com o Expo SDK 54.
 
 ---
 

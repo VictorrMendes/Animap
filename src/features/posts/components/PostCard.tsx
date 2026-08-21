@@ -22,7 +22,7 @@ export const PostCard = memo(function PostCard({ post, author }: { post: Post; a
 
       <PostMedia post={post} onPress={openDetail} />
 
-      <PostFooter post={post} />
+      <PostFooter post={post} onCommentPress={openDetail} />
 
       <Pressable onPress={openDetail}>
         <View className="px-3 pb-1 pt-[2px]">

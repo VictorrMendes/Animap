@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -36,6 +37,22 @@ function FeedAppBar() {
 }
 
 export function FeedScreen() {
+  const [geohash, setGeohash] = useState<string | undefined>();
+  
+  useEffect(() => {
+    import('expo-location').then(async (Location) => {
+      const { status } = await Location.getForegroundPermissionsAsync();
+      if (status === Location.PermissionStatus.GRANTED) {
+        const pos = await Location.getLastKnownPositionAsync();
+        if (pos) {
+          import('@/shared/utils/geo').then(({ computeGeohash }) => {
+            setGeohash(computeGeohash({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }, 5));
+          });
+        }
+      }
+    });
+  }, []);
+
   const {
     data,
     isLoading,
@@ -44,7 +61,7 @@ export function FeedScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useFeed();
+  } = useFeed(geohash);
 
   const items = data?.pages.flatMap((page) => page.items) ?? [];
 

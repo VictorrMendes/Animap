@@ -56,7 +56,7 @@ function GridCell({ post, size, onPress }: { post: Post; size: number; onPress: 
 export function ProfileScreen({ userId }: { userId: string }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { user: currentUser, signOut } = useAuth();
+  const { user: currentUser } = useAuth();
   const { data: profile, isLoading } = useUser(userId);
   const postsQuery = useUserPosts(userId);
 
@@ -110,7 +110,10 @@ export function ProfileScreen({ userId }: { userId: string }) {
 
           <View className="mt-[14px] flex-row gap-2">
             {isOwn ? (
-              <Button title="Sair" variant="secondary" icon="logout" onPress={signOut} />
+              <>
+                <View className="flex-1"><Button title="Editar Perfil" variant="secondary" onPress={() => router.push('/user/edit')} /></View>
+                <View className="w-[52px]"><Button title="" variant="secondary" icon="settings" onPress={() => router.push('/settings')} /></View>
+              </>
             ) : (
               <FollowButton targetId={userId} />
             )}

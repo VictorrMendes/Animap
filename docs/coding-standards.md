@@ -599,7 +599,7 @@ Antes de adicionar uma biblioteca:
 Verificar:
 
 * compatibilidade com Expo SDK 54;
-* compatibilidade com Expo Go 54.0.8;
+* compatibilidade com Development Build (Expo SDK 54);
 * manutenção ativa;
 * licença;
 * tamanho;
@@ -681,7 +681,7 @@ As IAs devem obrigatoriamente:
 * evitar duplicação de código;
 * respeitar o Design System;
 * manter compatibilidade com Expo SDK 54;
-* manter compatibilidade com Expo Go 54.0.8;
+* manter compatibilidade com Development Build (Expo SDK 54);
 * nunca alterar decisões arquiteturais sem documentação;
 * gerar código legível, modular e reutilizável;
 * priorizar simplicidade em vez de complexidade.
@@ -695,7 +695,7 @@ Antes de considerar qualquer implementação concluída, verificar:
 * Código tipado em TypeScript.
 * Nenhum uso de `any`.
 * Compatível com Expo SDK 54.
-* Compatível com Expo Go 54.0.8.
+* Compatível com Development Build (Expo SDK 54).
 * Segue o Design System.
 * Segue a arquitetura oficial.
 * Não possui código duplicado.

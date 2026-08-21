@@ -1,31 +1,54 @@
 rules_version = '2';
 
-// AniMap — Security Rules (implementa security.md §3 / ADR-001, ADR-019, ADR-020, ADR-022).
-// Ciclo 1: coleções em uso (users, usernames, posts, lostDetails, adoptionDetails).
-// As demais coleções (likes/comments/follows/notifications/animals/matchSuggestions) e a
-// validação cruzada de contadores via getAfter()/existsAfter() entram nos ciclos de escrita social.
+// AniMap — Security Rules (implementa security.md §3 / ADR-001, 004, 008, 013, 019, 020, 021, 022).
+// Toda consistência multi-documento é validada por existsAfter()/getAfter() na MESMA transação
+// (ADR-001, sem Cloud Functions). Contadores só variam ±1 e ficam ATADOS ao documento que os
+// justifica (like/comment/follow) — nunca um bump solto.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isSignedIn() { return request.auth != null; }
     function isSelf(uid) { return isSignedIn() && request.auth.uid == uid; }
     function incoming() { return request.resource.data; }
+    function myRole() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function isVerifiedRole() { return myRole() in ['ONG', 'VET_CLINIC', 'FOSTER']; }
 
-    // Atualização de Post que mexe SOMENTE nos contadores desnormalizados, em ±1 (via
-    // transação de like/comment). Permite curtir/comentar posts de terceiros sem poder editá-los.
-    function countersOnlyChanged() {
-      return incoming().diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'updatedAt'])
-        && incoming().likesCount >= resource.data.likesCount - 1
-        && incoming().likesCount <= resource.data.likesCount + 1
-        && incoming().commentsCount >= resource.data.commentsCount - 1
-        && incoming().commentsCount <= resource.data.commentsCount + 1;
+    // ---- rate limiting (ADR-013) ----
+    // Cada ação limitada atualiza rateLimits/{uid}.{action} = {windowStart, count} na MESMA
+    // transação; a regra valida via getAfter() que a janela é recente e count não excede o limite.
+    // O reset de janela expirada é responsabilidade do cliente (windowStart := request.time, count := 1);
+    // a regra apenas garante o teto dentro de uma janela real (não forjada no futuro).
+    function rateWindowOk(action, limit, unit, n) {
+      let w = getAfter(/databases/$(database)/documents/rateLimits/$(request.auth.uid)).data[action];
+      return w.windowStart is timestamp
+        && w.count is int && w.count >= 1 && w.count <= limit
+        && request.time - w.windowStart <= duration.value(n, unit);
     }
 
-    // Atualização de user (alvo) que mexe SÓ no followersCount, em ±1 (via transação de follow).
-    function followersCountOnlyChanged() {
+    // Curtida com id determinístico do próprio autor (likes/{uid}_POST_{postId}).
+    function likeDoc(postId) {
+      return /databases/$(database)/documents/likes/$(request.auth.uid + '_POST_' + postId);
+    }
+    // Follow com id determinístico do próprio autor (follows/{uid}_{targetUserId}).
+    function followDoc(targetUserId) {
+      return /databases/$(database)/documents/follows/$(request.auth.uid + '_' + targetUserId);
+    }
+
+    // likesCount ±1 ATADO à criação/remoção da curtida do usuário nesta transação (C2).
+    function likesCountBoundToLike(postId) {
+      return ( incoming().likesCount == resource.data.likesCount + 1
+               && !exists(likeDoc(postId)) && existsAfter(likeDoc(postId)) )
+          || ( incoming().likesCount == resource.data.likesCount - 1
+               && exists(likeDoc(postId)) && !existsAfter(likeDoc(postId)) );
+    }
+
+    // followersCount ±1 do ALVO ATADO ao follow do actor nesta transação (C3).
+    function followersCountBoundToFollow(targetUserId) {
       return incoming().diff(resource.data).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
-        && incoming().followersCount >= resource.data.followersCount - 1
-        && incoming().followersCount <= resource.data.followersCount + 1;
+        && ( ( incoming().followersCount == resource.data.followersCount + 1
+               && !exists(followDoc(targetUserId)) && existsAfter(followDoc(targetUserId)) )
+          || ( incoming().followersCount == resource.data.followersCount - 1
+               && exists(followDoc(targetUserId)) && !existsAfter(followDoc(targetUserId)) ) );
     }
 
     // ---- users ----
@@ -43,16 +66,24 @@ service cloud.firestore {
         && incoming().displayName is string && incoming().displayName.size() <= 50
         && incoming().username is string && incoming().username.size() <= 30;
 
-      allow update: if (isSelf(userId)
+      allow update: if
+        // (a) o próprio usuário edita o perfil / seus PRÓPRIOS contadores de ação.
+        (isSelf(userId)
           // imutáveis pelo cliente
           && incoming().role == resource.data.role
           && incoming().isVerified == resource.data.isVerified
           && incoming().id == resource.data.id
-          // postsCount/followingCount variam via transações do próprio usuário
+          // followersCount NUNCA é alterado pelo próprio dono — só por follows de terceiros (branch b)
+          && incoming().followersCount == resource.data.followersCount
+          // postsCount/followingCount variam via transações do próprio usuário (±1 por escrita).
+          // Resíduo aceito: sem Cloud Functions, o próprio dono pode "driftar" esses contadores ±1
+          // por escrita sem a ação-fonte; mitigado por rate limit + reconciliação (ADR-013).
           && incoming().postsCount >= resource.data.postsCount - 1
-          && incoming().postsCount <= resource.data.postsCount + 1)
-        // qualquer autenticado altera SÓ o followersCount do alvo em ±1 (transação de follow)
-        || (isSignedIn() && followersCountOnlyChanged());
+          && incoming().postsCount <= resource.data.postsCount + 1
+          && incoming().followingCount >= resource.data.followingCount - 1
+          && incoming().followingCount <= resource.data.followingCount + 1)
+        // (b) qualquer autenticado incrementa SÓ o followersCount do ALVO em ±1, atado ao follow (C3)
+        || (isSignedIn() && followersCountBoundToFollow(userId));
 
       allow delete: if isSelf(userId);
     }
@@ -60,7 +91,7 @@ service cloud.firestore {
     // ---- usernames (reserva de unicidade — ADR-022) ----
     match /usernames/{username} {
       allow read: if isSignedIn();
-      // create only-if-not-exists é garantido pela ação 'create'
+      // create only-if-not-exists é garantido pela ausência de 'update' + a operação 'create'
       allow create: if isSignedIn() && incoming().userId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
       // nunca update
@@ -82,21 +113,43 @@ service cloud.firestore {
         && incoming().nickname is string && incoming().nickname.size() <= 30
         && incoming().likesCount == 0
         && incoming().commentsCount == 0
-        // postsCount do autor deve ser incrementado em +1 na MESMA transação (security.md / ADR-001)
+        // ADOPTION + HIDDEN: location/geohash não podem ser gravados (ADR-009 / security.md §4)
+        && !( incoming().status == 'ADOPTION'
+              && incoming().get('locationVisibility', 'APPROXIMATE') == 'HIDDEN'
+              && ('location' in incoming() || 'geohash' in incoming()) )
+        // postsCount do autor deve subir +1 na MESMA transação (security.md / ADR-001)
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.postsCount
-           == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.postsCount + 1;
-        // TODO: validar que cada URL de foto aponta para posts/{uid}/... no Storage (prefixo).
+           == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.postsCount + 1
+        // rate limit: 10 posts/hora (ADR-013)
+        && rateWindowOk('posts', 10, 'h', 1);
+        // NOTA (ADR-026): não há validação de origem da URL de foto — Cloudinary, não Storage.
 
       allow update: if isSignedIn() && (
-        // (a) autor edita o próprio Post (status/authorId/createdAt/contadores imutáveis por aqui)
+        // (a) autor edita o próprio Post (status/authorId/createdAt/contadores/animalId imutáveis aqui)
         ( resource.data.authorId == request.auth.uid
           && incoming().status == resource.data.status
           && incoming().authorId == resource.data.authorId
           && incoming().createdAt == resource.data.createdAt
           && incoming().likesCount == resource.data.likesCount
-          && incoming().commentsCount == resource.data.commentsCount )
-        // (b) qualquer autenticado altera SÓ os contadores em ±1 (like/comment na mesma transação)
-        || countersOnlyChanged()
+          && incoming().commentsCount == resource.data.commentsCount
+          // animalId é write-once e só entra pela transação de confirmação de match (branch c)
+          && !incoming().diff(resource.data).affectedKeys().hasAny(['animalId']) )
+        // (b1) qualquer autenticado altera SÓ likesCount ±1, atado à sua curtida (C2)
+        || ( incoming().diff(resource.data).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+             && likesCountBoundToLike(postId) )
+        // (b2) SÓ commentsCount ±1. RESÍDUO ACEITO: o id do comentário é aleatório, então não há
+        // como atar o contador a um doc determinístico via existsAfter (como em likes). Mitigado
+        // por rate limit de comentários + reconciliação (ADR-013). Não fingir uma amarração que a
+        // linguagem de regras não expressa.
+        || ( incoming().diff(resource.data).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
+             && incoming().commentsCount >= resource.data.commentsCount - 1
+             && incoming().commentsCount <= resource.data.commentsCount + 1 )
+        // (c) confirmação de match: animalId write-once, setado pelo dono do Animal (ADR-019)
+        || ( !('animalId' in resource.data)
+             && incoming().animalId is string
+             && incoming().diff(resource.data).affectedKeys().hasOnly(['animalId', 'updatedAt'])
+             && getAfter(/databases/$(database)/documents/animals/$(incoming().animalId)).data.caseOwnerId == request.auth.uid
+             && postId in getAfter(/databases/$(database)/documents/animals/$(incoming().animalId)).data.linkedPosts )
       );
 
       allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
@@ -112,7 +165,8 @@ service cloud.firestore {
         && incoming().targetType == 'POST'
         && likeId == request.auth.uid + '_POST_' + incoming().targetId
         && getAfter(/databases/$(database)/documents/posts/$(incoming().targetId)).data.likesCount
-           == get(/databases/$(database)/documents/posts/$(incoming().targetId)).data.likesCount + 1;
+           == get(/databases/$(database)/documents/posts/$(incoming().targetId)).data.likesCount + 1
+        && rateWindowOk('likes', 60, 'm', 1);
 
       allow delete: if isSignedIn()
         && resource.data.userId == request.auth.uid
@@ -130,7 +184,8 @@ service cloud.firestore {
         && incoming().likesCount == 0
         && incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 500
         && getAfter(/databases/$(database)/documents/posts/$(incoming().postId)).data.commentsCount
-           == get(/databases/$(database)/documents/posts/$(incoming().postId)).data.commentsCount + 1;
+           == get(/databases/$(database)/documents/posts/$(incoming().postId)).data.commentsCount + 1
+        && rateWindowOk('comments', 30, 'h', 1);
 
       // Edição só do texto, pelo autor.
       allow update: if isSignedIn()
@@ -158,7 +213,8 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(incoming().followingId)).data.followersCount
            == get(/databases/$(database)/documents/users/$(incoming().followingId)).data.followersCount + 1
         && getAfter(/databases/$(database)/documents/users/$(incoming().followerId)).data.followingCount
-           == get(/databases/$(database)/documents/users/$(incoming().followerId)).data.followingCount + 1;
+           == get(/databases/$(database)/documents/users/$(incoming().followerId)).data.followingCount + 1
+        && rateWindowOk('follows', 100, 'd', 1);
 
       allow delete: if isSignedIn()
         && resource.data.followerId == request.auth.uid
@@ -166,6 +222,84 @@ service cloud.firestore {
            == get(/databases/$(database)/documents/users/$(resource.data.followingId)).data.followersCount - 1
         && getAfter(/databases/$(database)/documents/users/$(resource.data.followerId)).data.followingCount
            == get(/databases/$(database)/documents/users/$(resource.data.followerId)).data.followingCount - 1;
+    }
+
+    // ---- matchSuggestions (id determinístico {postAId}_{postBId}, postA mais antigo — ADR-019) ----
+    match /matchSuggestions/{suggestionId} {
+      function postData(id) { return get(/databases/$(database)/documents/posts/$(id)).data; }
+      function animalOwner(animalId) { return get(/databases/$(database)/documents/animals/$(animalId)).data.caseOwnerId; }
+
+      // Leitura: proposedBy e caseOwnerId (security.md §matchSuggestions).
+      allow read: if isSignedIn()
+        && (resource.data.proposedBy == request.auth.uid || resource.data.caseOwnerId == request.auth.uid);
+
+      // Qualquer autenticado propõe; caseOwnerId é DERIVADO por get() (ADR-019), nunca do cliente.
+      allow create: if isSignedIn()
+        && incoming().proposedBy == request.auth.uid
+        && incoming().status == 'PENDING'
+        && suggestionId == incoming().postAId + '_' + incoming().postBId
+        && incoming().postAId != incoming().postBId
+        // postAId é o Post mais antigo do par (ADR-019)
+        && postData(incoming().postAId).createdAt <= postData(incoming().postBId).createdAt
+        // rejeita quando os dois Posts já pertencem a Animais DIFERENTES (merge é Fase 2 — ADR-019)
+        && !( ('animalId' in postData(incoming().postAId)) && ('animalId' in postData(incoming().postBId))
+              && postData(incoming().postAId).animalId != postData(incoming().postBId).animalId )
+        // caseOwnerId derivado: dono do Animal se algum Post já tem animalId; senão autor do postA
+        && incoming().caseOwnerId == (
+             ('animalId' in postData(incoming().postAId)) ? animalOwner(postData(incoming().postAId).animalId)
+             : ( ('animalId' in postData(incoming().postBId)) ? animalOwner(postData(incoming().postBId).animalId)
+             : postData(incoming().postAId).authorId ) );
+
+      // Só o caseOwnerId transiciona status (CONFIRMED/REJECTED/SNOOZED) — ADR-005/019.
+      allow update: if isSignedIn()
+        && resource.data.caseOwnerId == request.auth.uid
+        && incoming().diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt'])
+        && incoming().caseOwnerId == resource.data.caseOwnerId
+        && incoming().status in ['CONFIRMED', 'REJECTED', 'SNOOZED'];
+    }
+
+    // ---- animals (entidade derivada — só nasce na transação de confirmação de match) ----
+    match /animals/{animalId} {
+      allow read: if isSignedIn();
+
+      // Criado apenas pela transação de confirmação de match — caseOwnerId é o próprio confirmador.
+      allow create: if isSignedIn()
+        && incoming().caseOwnerId == request.auth.uid
+        && incoming().knownNicknames is list
+        && incoming().linkedPosts is list;
+
+      // status/vínculos: caseOwnerId do Animal ou role verificado (ADR-008). caseOwnerId imutável.
+      allow update: if isSignedIn()
+        && (resource.data.caseOwnerId == request.auth.uid || isVerifiedRole())
+        && incoming().caseOwnerId == resource.data.caseOwnerId;
+
+      // ---- animals/{id}/events (Timeline — ADR-004, histórico imutável) ----
+      match /events/{eventId} {
+        // getAfter (não get): o evento POST inicial nasce na MESMA transação que cria o Animal
+        // (ADR-004); get() leria o estado anterior (Animal inexistente) e negaria a escrita.
+        function animalCaseOwner() { return getAfter(/databases/$(database)/documents/animals/$(animalId)).data.caseOwnerId; }
+        allow read: if isSignedIn();
+        // POST/STATUS_CHANGE nascem da transação de origem (confirmador = caseOwner); eventos manuais
+        // (ONG_UPDATE/VACCINATION/ADOPTION/FOSTER) exigem caseOwner ou role verificado (ADR-004).
+        allow create: if isSignedIn()
+          && (animalCaseOwner() == request.auth.uid || isVerifiedRole());
+        // eventos nunca são editados nem removidos
+      }
+    }
+
+    // ---- savedPosts (id determinístico {userId}_{postId} — data-model §14) ----
+    match /savedPosts/{savedPostId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && incoming().userId == request.auth.uid
+        && savedPostId == request.auth.uid + '_' + incoming().postId;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      // nunca update
+    }
+
+    // ---- rateLimits/{uid} (ADR-013 — janela por ação; só o dono lê/escreve) ----
+    match /rateLimits/{userId} {
+      allow read, write: if isSelf(userId);
     }
 
     // ---- notifications ----
@@ -187,6 +321,8 @@ service cloud.firestore {
             && existsAfter(/databases/$(database)/documents/comments/$(incoming().commentId)))
           || (incoming().type == 'FOLLOW'
             && existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + incoming().recipientId)))
+          || (incoming().type == 'ANIMAL_MATCH_SUGGESTION'
+            && existsAfter(/databases/$(database)/documents/matchSuggestions/$(incoming().matchSuggestionId)))
         );
 
       // Só o destinatário marca como lida (read: true), nada mais.
@@ -194,6 +330,9 @@ service cloud.firestore {
         && resource.data.recipientId == request.auth.uid
         && incoming().diff(resource.data).affectedKeys().hasOnly(['read'])
         && incoming().read == true;
+
+      // Destinatário apaga as próprias notificações (LOCAL-35 / pruneOld)
+      allow delete: if isSignedIn() && resource.data.recipientId == request.auth.uid;
     }
 
     // ---- lostDetails / adoptionDetails (1:1 com o Post — ADR-003) ----
@@ -201,13 +340,17 @@ service cloud.firestore {
     // estado anterior (Post ainda inexistente) e negaria a escrita.
     match /lostDetails/{postId} {
       allow read: if isSignedIn();
+      // só existe quando o Post correspondente é LOST ou FOUND (security.md §lostDetails)
       allow create, update: if isSignedIn()
-        && request.auth.uid == getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorId;
+        && request.auth.uid == getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorId
+        && getAfter(/databases/$(database)/documents/posts/$(postId)).data.status in ['LOST', 'FOUND'];
     }
     match /adoptionDetails/{postId} {
       allow read: if isSignedIn();
+      // só existe quando o Post correspondente é ADOPTION (security.md §adoptionDetails)
       allow create, update: if isSignedIn()
-        && request.auth.uid == getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorId;
+        && request.auth.uid == getAfter(/databases/$(database)/documents/posts/$(postId)).data.authorId
+        && getAfter(/databases/$(database)/documents/posts/$(postId)).data.status == 'ADOPTION';
     }
   }
 }

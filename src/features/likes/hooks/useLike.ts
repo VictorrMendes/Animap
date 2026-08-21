@@ -13,7 +13,8 @@ import { LikeService } from '../services/LikeService';
 
 // Ajusta o likesCount do Post nos caches do Feed e do detalhe (update otimista — performance.md §2).
 function patchLikesCount(queryClient: QueryClient, postId: string, delta: number): void {
-  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] }, (old) => {
+  // 1. Atualiza FeedPages (feed principal, perdidos e adoção) que são infinite queries
+  const updateFeedPage = (old: InfiniteData<FeedPage> | undefined) => {
     if (!old) return old;
     return {
       ...old,
@@ -22,11 +23,15 @@ function patchLikesCount(queryClient: QueryClient, postId: string, delta: number
         items: page.items.map((item) =>
           item.post.id === postId
             ? { ...item, post: { ...item.post, likesCount: item.post.likesCount + delta } }
-            : item,
+            : item
         ),
       })),
     };
-  });
+  };
+
+  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] }, updateFeedPage);
+  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['lostPosts'] }, updateFeedPage);
+  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['adoptionPosts'] }, updateFeedPage);
   queryClient.setQueryData<PostWithDetails | null>(['post', postId], (old) =>
     old ? { ...old, likesCount: old.likesCount + delta } : old,
   );
@@ -53,7 +58,7 @@ export function useTogglePostLike(postId: string) {
       patchLikesCount(queryClient, postId, nextLiked ? 1 : -1);
       return { prevLiked, nextLiked };
     },
-    onError: (_error, _vars, context) => {
+    onError: (_err, _vars, context) => {
       if (!context) return;
       queryClient.setQueryData(['like', postId], context.prevLiked);
       patchLikesCount(queryClient, postId, context.nextLiked ? -1 : 1);

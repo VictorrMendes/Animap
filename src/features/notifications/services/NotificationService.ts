@@ -13,6 +13,7 @@ import {
   query,
   type QueryDocumentSnapshot,
   startAfter,
+  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -65,5 +66,39 @@ export const NotificationService = {
     const batch = writeBatch(db);
     for (const id of ids) batch.update(doc(db, 'notifications', id), { read: true });
     await batch.commit();
+  },
+
+  /**
+   * Remove notificações antigas (> 90 dias) e já lidas para economizar espaço.
+   * Executado oportunisticamente pelo cliente (LOCAL-35).
+   */
+  async pruneOld(): Promise<void> {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    // createdAt é Timestamp no Firestore — comparar com Timestamp, não com número (senão não casa).
+    const cutoff = Timestamp.fromMillis(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const q = query(
+      collection(db, 'notifications'),
+      where('recipientId', '==', uid),
+      where('createdAt', '<', cutoff),
+      limit(50)
+    );
+
+    const snap = await getDocs(q);
+    if (snap.empty) return;
+
+    const batch = writeBatch(db);
+    let count = 0;
+    snap.docs.forEach((d) => {
+      if (d.data().read === true) {
+        batch.delete(d.ref);
+        count++;
+      }
+    });
+
+    if (count > 0) {
+      await batch.commit();
+    }
   },
 };

@@ -63,7 +63,7 @@ Por ADR-001 ([architecture-decisions.md](architecture-decisions.md)), o MVP não
 | Service | Responsabilidade |
 | ------- | ----------------- |
 | `AuthService` | Login, cadastro, sessão, logout. No cadastro, reserva o `username` via transaction na coleção `usernames` (ADR-022). |
-| `MapService` | Geoqueries para o mapa: busca de Posts por bounding box usando `geohash` (`geofire-common`), limitada à área visível (ver `performance.md`). Renderização via `react-native-maps` + tiles OSM no MVP (ADR-024) — MapLibre apenas na Fase 2 (Dev Build). |
+| `MapService` | Geoqueries para o mapa: busca de Posts por bounding box usando `geohash` (`geofire-common`), limitada à área visível (ver `performance.md`). Renderização via **MapLibre React Native** + tiles CARTO/OSM (ADR-025 — Dev Build desde o MVP). |
 | `StorageService` | Upload de imagens no **Cloudinary** (upload *unsigned* via Upload Preset — nenhum API Secret no app), incluindo compressão (`expo-image-manipulator`) antes do envio. Interface isolada na Infrastructure Layer: trocar o provedor não afeta `PostService`/UI. |
 | `UserService` | CRUD de perfil de usuário. Troca de `username` sempre via transaction de reserva em `usernames` (ADR-022). Implementa a exclusão de conta (ver `security.md` §7.1). |
 | `SearchService` | MVP (ADR-011): busca simples via Firestore — `username` (prefixo), `species` e `status` (igualdade). Interface do Service já preparada para, na Fase 2, trocar a implementação por Typesense sem alterar a assinatura consumida pelos Hooks. |

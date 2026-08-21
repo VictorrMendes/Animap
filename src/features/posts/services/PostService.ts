@@ -22,12 +22,13 @@ import {
   where,
 } from 'firebase/firestore';
 
-import { PostStatus, type Species } from '@/constants/enums';
+import { PostStatus, type Species, LocationVisibility } from '@/constants/enums';
 import { auth, db } from '@/shared/services/firebase';
 import { StorageService } from '@/shared/services/StorageService';
 import type { GeoLocation } from '@/shared/utils/geo';
 import type { AdoptionDetails, LostDetails, Post, PostWithDetails } from '@/types';
 
+import { RateLimitService } from '@/shared/services/RateLimitService';
 import { resolvePostLocation } from '../createPostLogic';
 
 export interface CreatePostInput {
@@ -38,6 +39,7 @@ export interface CreatePostInput {
   /** URIs locais das fotos (1–5); serão comprimidas e enviadas ao Storage. */
   photoUris: string[];
   location: GeoLocation | null;
+  locationVisibility?: LocationVisibility;
   /** Só usado quando status IN (LOST, FOUND). */
   lost?: { contactPhone?: string };
   /** Só usado quando status === ADOPTION. */
@@ -84,6 +86,8 @@ export const PostService = {
     const authorId = auth.currentUser?.uid;
     if (!authorId) throw new Error('Sessão expirada. Entre novamente para publicar.');
 
+    await RateLimitService.checkLimit(authorId, 'posts');
+
     const postRef = doc(collection(db, 'posts'));
     const postId = postRef.id;
     const isSensitive = input.status === PostStatus.LOST || input.status === PostStatus.FOUND;
@@ -92,9 +96,11 @@ export const PostService = {
     // são limpos por rotina futura — trade-off consciente do MVP sem Cloud Functions.
     const photos = await StorageService.uploadPostPhotos(authorId, postId, input.photoUris);
 
-    const resolved = resolvePostLocation(input.status, input.location);
+    const resolved = resolvePostLocation(input.status, input.location, input.locationVisibility);
 
     await runTransaction(db, async (tx) => {
+      await RateLimitService.applyLimitTx(tx, authorId, 'posts');
+
       const data: Record<string, unknown> = {
         id: postId,
         authorId,
@@ -136,5 +142,32 @@ export const PostService = {
     });
 
     return postId;
+  },
+
+  async deletePost(postId: string, authorId: string, status: PostStatus): Promise<void> {
+    const currentUserId = auth.currentUser?.uid;
+    if (!currentUserId || currentUserId !== authorId) {
+      throw new Error('Ação não permitida.');
+    }
+
+    const postRef = doc(db, 'posts', postId);
+    const userRef = doc(db, 'users', authorId);
+
+    await runTransaction(db, async (tx) => {
+      tx.delete(postRef);
+
+      if (status === PostStatus.LOST || status === PostStatus.FOUND) {
+        tx.delete(doc(db, 'lostDetails', postId));
+      } else if (status === PostStatus.ADOPTION) {
+        tx.delete(doc(db, 'adoptionDetails', postId));
+      }
+
+      tx.update(userRef, {
+        postsCount: increment(-1),
+      });
+    });
+
+    // Em Cloudinary frontend não temos API secret para deleção (apenas upload unsigned).
+    // Deleção de imagem orfã será feita em nuvem via webhook/Admin SDK no futuro.
   },
 };

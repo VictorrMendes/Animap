@@ -178,6 +178,7 @@ Sem Cloud Functions no MVP (ADR-001), a aplicação estrita de rate limit tem me
 * **Localização de usuários nunca é armazenada** — apenas a localização (já ofuscada quando aplicável, ADR-009) de cada Post. O alerta comunitário é derivado localmente no dispositivo (ADR-021) justamente para não exigir registro de posição dos usuários.
 * **Exclusão de conta (direito do titular):** o MVP deve oferecer a ação "Excluir minha conta", que: exclui `users/{uid}`, a reserva em `usernames`, e os Posts do usuário (com seus `lostDetails`/`adoptionDetails`) em lotes no cliente. Comentários/likes/notifications remanescentes (limpeza completa exige varredura) são anonimizados na exibição ("usuário removido") e removidos definitivamente em rotina manual/Fase 2 — limitação do MVP sem Cloud Functions, documentada e aceita, desde que o app pare de exibir os dados pessoais imediatamente.
 * Política de privacidade e termos de uso são pré-requisito de lançamento público (mesmo em beta).
+* **Retenção de Dados:** Para dados de log como `notifications`, no MVP, o cliente excluirá notificações lidas mais antigas que 30 dias para evitar acúmulo. Rotinas administrativas completas de retenção serão endereçadas na Fase 2.
 
 ---
 

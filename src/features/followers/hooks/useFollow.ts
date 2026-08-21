@@ -36,5 +36,9 @@ export function useToggleFollow(targetId: string) {
       queryClient.setQueryData(['following', targetId], context.prev);
       patchFollowers(context.next ? -1 : 1);
     },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['following', targetId] });
+      queryClient.invalidateQueries({ queryKey: ['user', targetId] });
+    },
   });
 }

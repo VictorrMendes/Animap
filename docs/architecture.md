@@ -230,7 +230,7 @@ Exemplos:
 * Firebase Authentication;
 * Firestore;
 * Storage;
-* react-native-maps + OpenStreetMap (MVP — ADR-024; MapLibre na Fase 2 com Dev Build);
+* MapLibre React Native + OpenStreetMap/CARTO (ADR-025 — Dev Build desde o MVP);
 * Expo Location;
 * Expo Notifications.
 
@@ -430,7 +430,7 @@ As integrações externas deverão ser isoladas na camada de Infraestrutura.
 Atualmente:
 
 * Firebase (Auth, Firestore, Storage);
-* react-native-maps (MVP) / MapLibre (Fase 2 — ADR-024);
+* MapLibre React Native (ADR-025);
 * OpenStreetMap;
 * Expo APIs.
 

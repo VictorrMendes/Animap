@@ -782,7 +782,7 @@ Limite consciente: com muitos seguidos (>~300, ou seja, >10 chunks) o custo de l
 
 # ADR-024 — Mapa no MVP: `react-native-maps` no Expo Go; MapLibre adiado para o Development Build
 
-**Status:** Aceito
+**Status:** ⚠️ **Supersedida por ADR-025** (o projeto adotou Development Build desde o dia zero, então o mapa usa MapLibre diretamente — o paliativo `react-native-maps` desta ADR não é mais usado). Mantida como registro histórico.
 
 **Contexto**
 
@@ -808,6 +808,70 @@ Preserva a restrição mais repetida da documentação (Expo Go puro no MVP) com
 * Nenhuma API key própria é necessária dentro do Expo Go.
 
 **Documentos impactados:** `tech-stack.md`, `architecture.md`, `design-system.md`, `services.md`, `performance.md`.
+
+---
+
+# ADR-025 — Development Build (EAS) desde o dia zero; Expo Go deixa de ser obrigatório
+
+**Status:** Aceito — **supersede parcialmente ADR-012, ADR-024 e revê ADR-021**
+
+**Contexto**
+
+ADR-024 e ADR-012 contornavam a restrição "Expo Go puro" adiando MapLibre e push real para a Fase 2. Auditoria confirmou que essa restrição, embora barata para bootstrapping, bloqueava três capacidades centrais do produto com a mesma causa raiz (MapLibre, push remoto, alerta comunitário real). O dono do projeto decidiu adotar **Development Build desde o início**.
+
+**Decisão**
+
+O MVP roda em **Development Build (EAS Build) desde o dia zero**. O Expo Go **deixa de ser ambiente obrigatório** — é, no máximo, conveniência opcional para telas que não usem módulos nativos fora do runtime do Expo Go.
+
+Consequências diretas nas decisões anteriores:
+
+* **ADR-024 (mapa):** o MVP passa a usar **MapLibre React Native** (alvo original), não mais `react-native-maps` como paliativo. `react-native-maps` deixa de ser exigido. `MapService`/componentes de mapa continuam isolados na Infrastructure Layer.
+* **ADR-012 (push):** push remoto (`expo-notifications` + FCM via Dev Build) passa a ser viável no MVP. As notificações in-app via listener do Firestore continuam existindo; push real deixa de ser "pós-MVP".
+* **ADR-021 (LOST_ALERT):** o alerta comunitário pode, opcionalmente, evoluir para push real. No entanto, **sem Cloud Functions (ADR-001 permanece)** ainda não há fan-out server-side — então a derivação local do alerta continua sendo o mecanismo base no MVP; push real de alerta amplo continua dependente de Cloud Functions (Fase 2). ADR-021 permanece válido no essencial.
+
+**Justificativa**
+
+Destrava mapa vetorial, push e melhor entrega de notificação com uma única mudança de ambiente; elimina retrabalho de migração Fase 2 (`react-native-maps` → MapLibre) já que a base começa no alvo final.
+
+**Consequências (trade-off aceito)**
+
+* Perde-se a iteração "sem build nativo" do Expo Go; todo teste em device passa a exigir um Development Build (EAS Build) instalado.
+* Introduz dependência de EAS Build (perfil `development` em `eas.json`) e possível custo/tempo de build.
+* Bibliotecas nativas (MapLibre etc.) passam a ser permitidas — a regra "compatível com Expo Go" em `tech-stack.md`/`coding-standards.md` é substituída por "compatível com o Development Build (Expo SDK 54)".
+* ADR-001 (sem Cloud Functions) **não muda** — atomicidade continua via Firestore Transactions + Security Rules.
+
+**Documentos impactados:** `HANDOFF.md`, `tech-stack.md`, `architecture.md`, `design-system.md`, `services.md`, `briefing.md`, `coding-standards.md`, `performance.md`.
+
+---
+
+# ADR-026 — Armazenamento de imagens no Cloudinary (não Firebase Storage)
+
+**Status:** Aceito — **supersede a suposição de Firebase Storage em `security.md`/`tech-stack.md`/`services.md`**
+
+**Contexto**
+
+A documentação (v3) assumia Firebase Storage com regra de path `posts/{authorId}/...`. A implementação real já usa **Cloudinary** (`StorageService`, pasta `animap/posts/{userId}/...`). Auditoria de código apontou o mismatch. O dono do projeto decidiu **manter Cloudinary** e alinhar os docs.
+
+**Decisão**
+
+Uploads de imagem (fotos de Post, avatares) vão para o **Cloudinary**, encapsulados em `StorageService`. O Firebase Storage **não é usado** para imagens no MVP.
+
+Regras/consequências:
+
+* A validação "URL de foto aponta para o Storage do autor" (security.md §posts, era um TODO) **não se aplica** — o Firestore não tem como validar origem de URL Cloudinary. Mitigação: `posts.photos` continua validado por quantidade (≤5) e tipo (string/URL https), e o upload é feito com um **preset de upload restrito** + pasta por `userId` no Cloudinary; moderação de imagem fica para Fase 2.
+* Credenciais Cloudinary vivem em env (`EXPO_PUBLIC_CLOUDINARY_*`) — nunca hardcoded. O upload usa unsigned preset (cliente) no MVP; assinatura server-side fica para quando houver backend (Fase 2), consistente com ADR-001.
+* Firebase Storage Rules deixam de ser necessárias para imagens.
+
+**Justificativa**
+
+Cloudinary já está implementado e entrega transformação/otimização de imagem (thumbnails, compressão on-the-fly) que reduziria trabalho de `expo-image-manipulator`; manter evita migração desnecessária.
+
+**Consequências (trade-off aceito)**
+
+* Perde-se a validação de origem de imagem via Security Rules (aceito; mitigado por preset restrito + rate limit + moderação futura).
+* Uma dependência externa a mais (Cloudinary) fora do ecossistema Firebase.
+
+**Documentos impactados:** `tech-stack.md`, `security.md`, `services.md`, `data-model.md`.
 
 ---
 
@@ -838,4 +902,6 @@ Preserva a restrição mais repetida da documentação (Expo Go puro no MVP) com
 | 021 | LOST_ALERT derivado no cliente no MVP |
 | 022 | Unicidade de username via coleção de reserva |
 | 023 | Estratégia do Feed "seguindo" (chunks de 30 + merge por cursor) |
-| 024 | Mapa MVP com react-native-maps; MapLibre na Fase 2 |
+| 024 | Mapa MVP com react-native-maps; MapLibre na Fase 2 — **supersedida por ADR-025** |
+| 025 | Development Build desde o dia zero; Expo Go não obrigatório; MapLibre + push liberados |
+| 026 | Imagens no Cloudinary (não Firebase Storage) |
